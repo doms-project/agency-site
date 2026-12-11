@@ -76,6 +76,16 @@
   animation: softHalo 9s ease-in-out 2 forwards;
 }
 
+/* globals.css forces `animation-duration: 0.3s !important` on most elements at <=768px, which
+   would turn the slow glow into two quick flashes. The id outranks that rule's specificity.
+   (Reduced motion still wins: its `animation: none` leaves no animation to time.) */
+@media (max-width: 768px) {
+  #service-intro .glow,
+  #service-intro .glow::after {
+    animation-duration: 9s !important;
+  }
+}
+
 @keyframes softBlue {
   0%, 100% { color: #7cbde3; text-shadow: 0 0 14px rgba(83, 179, 240, 0.165); }
   50% { color: #a8dcff; text-shadow: 0 0 27px rgba(83, 179, 240, 0.42); }
