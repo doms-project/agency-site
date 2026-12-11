@@ -99,6 +99,7 @@ p.sub {
 
 .pin {
   display: grid;
+  contain: strict;
   width: clamp(22px, 7vw, 35px);
   aspect-ratio: 1;
   place-items: center;
@@ -108,7 +109,6 @@ p.sub {
   color: #fff;
   font-size: 12px;
   font-weight: 800;
-  transition: background 0.5s;
 }
 
 /* Legend */
@@ -172,15 +172,59 @@ p.sub {
 }
 
 .clock {
+  position: relative;
   width: 62px;
   height: 62px;
   flex: none;
+}
+
+/* Clock hands are HTML so their rotation runs on the compositor (sizes from the 64-unit face). */
+.hourHand,
+.minuteHand,
+.hub {
+  position: absolute;
+  left: 50%;
+  border-radius: 2px;
+}
+
+.hourHand,
+.minuteHand {
+  bottom: 50%;
+  transform-origin: 50% 100%;
+}
+
+.hourHand {
+  width: 3.5px;
+  height: 22%;
+  margin-left: -1.75px;
+  background: #e5f5ed;
+}
+
+.minuteHand {
+  width: 2.5px;
+  height: 33%;
+  margin-left: -1.25px;
+  background: #58e8a0;
+}
+
+.hub {
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #58e8a0;
 }
 
 .clock svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.dayread,
+.month {
+  display: grid;
 }
 
 .dayread {
@@ -217,6 +261,15 @@ p.sub {
   font-variant-numeric: tabular-nums;
 }
 
+.coverage {
+  display: inline-grid;
+}
+
+.coverage > span {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+
 /* Lead panels */
 .metric {
   margin-top: 12px;
@@ -249,10 +302,21 @@ p.sub {
 }
 
 .chart {
-  display: block;
-  width: 100%;
+  position: relative;
   height: 85px;
   margin: 10px 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lineClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
 }
 
 .request {
@@ -331,15 +395,34 @@ p.sub {
   }
 }
 
-/* globals.css forces 0.2s transitions at <=768px; the (global, unhashed) id restores the timing. */
-@media (max-width: 768px) {
-  :global(#ranking-sim) .pin {
-    transition-duration: 0.5s !important;
-  }
+/* Before the app mounts (motion allowed): show day 0 over the hidden day-90 values. */
+:global(html.count-zero) .layout [data-zero] > span:last-child {
+  visibility: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pin {
-    transition: none !important;
-  }
+:global(html.count-zero) .layout [data-zero]::after {
+  content: attr(data-zero);
+  grid-area: 1 / 1;
 }
+
+:global(html.count-zero) .counter[data-zero]::after,
+:global(html.count-zero) .coverage[data-zero]::after {
+  text-align: right;
+}
+
+:global(html.count-zero) .pin {
+  background: var(--zero-bg) !important;
+}
+
+:global(html.count-zero) .clockRing {
+  stroke-dashoffset: 182.2;
+}
+
+:global(html.count-zero) .track i {
+  transform: scaleX(0);
+}
+
+:global(html.count-zero) .lineClip {
+  visibility: hidden;
+}
+

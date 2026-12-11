@@ -187,6 +187,29 @@
   font-style: normal;
 }
 
+/* A card that moved column fades in where it lands; a new lead drops in. Transform/opacity only. */
+.moved {
+  animation: cardMoved 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.fresh {
+  animation: cardFresh 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes cardMoved {
+  from {
+    opacity: 0.2;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes cardFresh {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
 .won {
   border-color: #8a713e;
   background: #30291a;
@@ -319,15 +342,20 @@
 }
 
 .voiceWave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
   height: 48px;
-  overflow: visible;
+  padding: 0 1px;
 }
 
-.voiceWave line {
-  stroke: #86d1ff;
-  stroke-width: 2;
-  stroke-linecap: round;
+.voiceWave i {
+  width: 1px;
+  height: 100%;
+  border-radius: 1px;
+  background: #86d1ff;
+  transform: scaleY(0.054);
 }
 
 .callpanel[data-mode='talk'] .voiceWave {
@@ -471,15 +499,26 @@
   white-space: nowrap;
 }
 
-.screenbody {
+/* Every step's screen is rendered once and stacked; a step change only swaps visibility. */
+.screens {
   position: relative;
   height: calc(100% - 40px);
+}
+
+.screenbody {
+  position: absolute;
+  inset: 0;
   padding: 14px;
   overflow: hidden;
   font-size: 16px;
+  contain: strict;
 }
 
-.reveal {
+.hiddenScreen {
+  visibility: hidden;
+}
+
+.current {
   animation: screenIn 0.35s ease-out;
 }
 
@@ -582,17 +621,29 @@
 }
 
 .first {
+  position: relative;
   border: 1px solid #8cbefb;
   background: #eff6ff;
 }
 
-.active .first {
+/* The highlight ring fades in and out (opacity only, on the compositor). */
+.first::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px #4285f42b;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.active .current .first::after {
   animation: selectResult 1.6s ease-in-out infinite alternate;
 }
 
 @keyframes selectResult {
   to {
-    box-shadow: 0 0 0 3px #4285f42b;
+    opacity: 1;
   }
 }
 
@@ -713,7 +764,7 @@
   text-shadow: 1px 1px #fff;
 }
 
-.active .browsercursor {
+.active .current .browsercursor {
   animation: cursorclick 1.6s infinite;
 }
 
@@ -877,6 +928,18 @@
   .crmPipeline {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  /* Columns sit in one row: slide in from the previous column (column width + padding + gap). */
+  @keyframes cardMovedRow {
+    from {
+      opacity: 0.35;
+      transform: translateX(calc(-100% - 26px));
+    }
+  }
+
+  .moved {
+    animation-name: cardMovedRow;
+  }
 }
 
 /* globals.css forces 0.3s animations at <=768px; the (global, unhashed) id restores the timing. */
@@ -889,7 +952,7 @@
     animation-duration: 0.55s !important;
   }
 
-  :global(#story) .first {
+  :global(#story) .first::after {
     animation-duration: 1.6s !important;
   }
 
@@ -897,8 +960,13 @@
     animation-duration: 1.6s !important;
   }
 
-  :global(#story) .reveal {
+  :global(#story) .current {
     animation-duration: 0.35s !important;
+  }
+
+  :global(#story) .moved,
+  :global(#story) .fresh {
+    animation-duration: 0.65s !important;
   }
 }
 

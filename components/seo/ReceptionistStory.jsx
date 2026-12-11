@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useRef, useState } from 'react'
 import { useOnScreen, usePageVisible, useReducedMotion } from '@/components/motion/useMotion'
 import {
   callStates,
@@ -18,8 +18,26 @@ import styles from './ReceptionistStory.module.css'
 // and an example CRM board. Plays through once when it comes on screen, then rests on the final
 // step. It pauses while off screen or in a hidden tab and resumes where it left off. Reduced motion
 // shows the final state at once. The steps can always be clicked through by hand.
+// A step change only swaps which pre-rendered version is visible: no DOM is rebuilt, no layout is
+// read, and every animation is transform/opacity (the voice wave and card moves run on the
+// compositor).
 
-const WAVE_X = Array.from({ length: 36 }, (_, i) => 2 + i * 4)
+const WAVE_BARS = 36
+const WAVE_FLAT = 2.6 / 48
+const waveEnvelope = (i) => 0.22 + 0.78 * Math.pow(Math.sin((i / (WAVE_BARS - 1)) * Math.PI), 0.7)
+const waveRandom = (i, k) => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1
+// Voice wave keyframes (scaleY of each bar). Ringing: every bar pulses together. Talking: each bar
+// moves through its own syllable-like heights at its own pace.
+const waveRing = (i) => ({
+  keyframes: [{ transform: `scaleY(${WAVE_FLAT})` }, { transform: `scaleY(${(0.08 + 0.34 * waveEnvelope(i)).toFixed(3)})` }, { transform: `scaleY(${WAVE_FLAT})` }],
+  duration: 390,
+})
+const waveTalk = (i) => ({
+  keyframes: [0.06, 0.12 + 0.78 * waveEnvelope(i) * waveRandom(i, 1), 0.08, 0.1 + 0.8 * waveEnvelope(i) * waveRandom(i, 2), 0.06].map((v) => ({
+    transform: `scaleY(${v.toFixed(3)})`,
+  })),
+  duration: 620 + ((i * 37) % 360),
+})
 const STEP_DELAY = (step) => (step === 0 ? 1900 : step === 2 ? 3500 : 5500)
 const QUERIES = ['home buyers near me', 'construction companies near me']
 const BUSINESSES = ['Summit Home Buyers', 'Oak & Stone Construction']
@@ -97,11 +115,10 @@ function SiteScreen({ business, cta, headline }) {
   )
 }
 
-// Screen content per step: [left journey, right journey].
-function screens(step, typed) {
+// Screen content per step: [left journey, right journey]. Steps 1-6 never change, so they are built
+// once; only step 0 (the typed search) re-renders.
+function screens(step) {
   switch (step) {
-    case 0:
-      return [<SearchScreen key="a" query={QUERIES[0]} typed={typed} />, <SearchScreen key="b" query={QUERIES[1]} typed={typed} />]
     case 1:
       return [<ResultsScreen key="a" query={QUERIES[0]} business={BUSINESSES[0]} />, <ResultsScreen key="b" query={QUERIES[1]} business={BUSINESSES[1]} />]
     case 2:
@@ -173,6 +190,8 @@ function screens(step, typed) {
   }
 }
 
+const STATIC_SCREENS = Array.from({ length: 7 }, (_, step) => (step === 0 ? null : screens(step)))
+
 const address = (step, i) =>
   step < 2 ? 'google.com' : step < 5 ? ['summithomebuyers.example', 'oakstoneconstruction.example'][i] : 'Lead management'
 
@@ -187,7 +206,7 @@ function crmStep(state) {
     const stage = card.stage + 1
     counts[stage]++
     event = crmMessages[stage]
-    cards.push({ ...card, stage, note: crmNotes[stage] })
+    cards.push({ ...card, stage, note: crmNotes[stage], move: 'moved' })
   }
   let nextId = state.nextId
   if (tick % 2 === 0) {
@@ -196,6 +215,7 @@ function crmStep(state) {
       name: crmNames[(tick / 2 - 1) % crmNames.length],
       note: tick % 4 === 0 ? 'Phone call' : 'Google · web form',
       stage: 0,
+      move: 'fresh',
     })
     counts[0]++
   }
@@ -211,7 +231,10 @@ const CRM_INITIAL = {
 }
 // The board ticks every 2.4s for about as long as the story plays, then rests on this state.
 const CRM_TICKS = 12
-const CRM_FINAL = Array.from({ length: CRM_TICKS }).reduce((state) => crmStep(state), CRM_INITIAL)
+const CRM_FINAL = (() => {
+  const state = Array.from({ length: CRM_TICKS }).reduce((s) => crmStep(s), CRM_INITIAL)
+  return { ...state, cards: state.cards.map((card) => ({ ...card, move: undefined })) }
+})()
 const LAST_STEP = storySteps.length - 1
 
 // Text that changes per step sits on top of every other version of itself (hidden), so its box is
@@ -232,7 +255,9 @@ const EVENTS = ['Waiting for new leads', ...crmMessages]
 
 // The parts below are memoised so a step change, a typed character or a CRM tick re-renders only
 // the part that changed.
-const CrmBoard = memo(function CrmBoard({ crm, cardEls }) {
+// A card that changes column is a new element in its new lane, so its entrance animation (CSS, on
+// mount: slide in from the previous column or fade in) plays without measuring anything.
+const CrmBoard = memo(function CrmBoard({ crm }) {
   return (
     <div className={styles.crmSide}>
       <div className={styles.crmKicker}>CRM &amp; follow-up · demo</div>
@@ -247,8 +272,7 @@ const CrmBoard = memo(function CrmBoard({ crm, cardEls }) {
                 .map((card) => (
                   <div
                     key={card.id}
-                    ref={(el) => (el ? cardEls.current.set(card.id, el) : cardEls.current.delete(card.id))}
-                    className={`${styles.crmTicket} ${card.stage === 3 ? styles.won : ''}`}
+                    className={`${styles.crmTicket} ${card.stage === 3 ? styles.won : ''} ${card.move ? styles[card.move] : ''}`}
                   >
                     <b>{card.name}</b>
                     <em>{card.note}</em>
@@ -287,11 +311,11 @@ const CallPanel = memo(function CallPanel({ step, waveRefs }) {
           ))}
         />
         <div aria-hidden="true" className={styles.wave}>
-          <svg className={styles.voiceWave} preserveAspectRatio="none" viewBox="0 0 144 48">
-            {WAVE_X.map((x, i) => (
-              <line key={x} ref={(el) => (waveRefs.current[i] = el)} x1={x} x2={x} y1="22.7" y2="25.3" />
+          <div className={styles.voiceWave}>
+            {Array.from({ length: WAVE_BARS }, (_, i) => (
+              <i key={i} ref={(el) => (waveRefs.current[i] = el)} />
             ))}
-          </svg>
+          </div>
         </div>
       </div>
       <Stack className={styles.agentstate} current={step} items={callStates.map((state) => state[3])} />
@@ -299,15 +323,19 @@ const CallPanel = memo(function CallPanel({ step, waveRefs }) {
   )
 })
 
-const Journeys = memo(function Journeys({ step, typed }) {
-  const [screenA, screenB] = screens(step, typed)
+const SearchScreens = memo(function SearchScreens({ i, typed }) {
+  return <SearchScreen query={QUERIES[i]} typed={typed} />
+})
+
+const JOURNEYS = [
+  ['01 / CUSTOMER JOURNEY', 'Real estate business', 'From search to customer inquiry'],
+  ['02 / CUSTOMER JOURNEY', 'Construction business', 'From search to booked estimate'],
+]
+
+const Journey = memo(function Journey({ i, step, typed }) {
+  const [kicker, title, foot] = JOURNEYS[i]
   return (
-    <div className={styles.storygrid}>
-      {[
-        ['01 / CUSTOMER JOURNEY', 'Real estate business', 'From search to customer inquiry', screenA],
-        ['02 / CUSTOMER JOURNEY', 'Construction business', 'From search to booked estimate', screenB],
-      ].map(([kicker, title, foot, screen], i) => (
-        <div key={title} className={styles.journey}>
+        <div className={styles.journey}>
           <div className={styles.industry}>
             <span>{kicker}</span>
             <h3>{title}</h3>
@@ -322,8 +350,12 @@ const Journeys = memo(function Journeys({ step, typed }) {
                 </span>
                 <span className={styles.address}>{address(step, i)}</span>
               </div>
-              <div key={step} className={`${styles.screenbody} ${styles.reveal}`}>
-                {screen}
+              <div className={styles.screens}>
+                {STATIC_SCREENS.map((pair, s) => (
+                  <div key={s} className={`${styles.screenbody} ${s === step ? styles.current : styles.hiddenScreen}`}>
+                    {s === 0 ? <SearchScreens i={i} typed={typed} /> : pair[i]}
+                  </div>
+                ))}
               </div>
             </div>
             <div className={styles.stand} />
@@ -331,16 +363,12 @@ const Journeys = memo(function Journeys({ step, typed }) {
           </div>
           <div className={styles.journeyfoot}>{foot}</div>
         </div>
-      ))}
-    </div>
   )
 })
 
 export default function ReceptionistStory({ copy }) {
   const sectionRef = useRef(null)
   const waveRefs = useRef([])
-  const cardEls = useRef(new Map())
-  const prevRects = useRef(null)
 
   const [step, setStep] = useState(0)
   const [typed, setTyped] = useState(null) // characters typed in step 0 (null = full text)
@@ -352,7 +380,10 @@ export default function ReceptionistStory({ copy }) {
   const onScreen = useOnScreen(sectionRef)
   const pageVisible = usePageVisible()
   const active = onScreen && pageVisible && !paused && !reduced && !done
-  const mode = callStates[step][0]
+  // A step change is split over two tasks: the call panel and step text update first, then (as a
+  // deferred render) the journey screens and the voice wave, so no single frame does it all.
+  const laterStep = useDeferredValue(step)
+  const mode = callStates[laterStep][0]
 
   const finish = () => {
     setStep(LAST_STEP)
@@ -389,68 +420,25 @@ export default function ReceptionistStory({ copy }) {
     return () => clearInterval(timer)
   }, [step, active])
 
-  // Example CRM board ticks every 2.4s while active; cards slide between columns (FLIP).
+  // Example CRM board ticks every 2.4s while active.
   useEffect(() => {
     if (!active || crm.tick >= CRM_TICKS) return
-    const timer = setInterval(() => {
-      prevRects.current = new Map([...cardEls.current].map(([id, el]) => [id, el.getBoundingClientRect()]))
-      setCrm(crmStep)
-    }, 2400)
+    const timer = setInterval(() => setCrm(crmStep), 2400)
     return () => clearInterval(timer)
   }, [active, crm.tick])
 
-  useLayoutEffect(() => {
-    const before = prevRects.current
-    prevRects.current = null
-    if (!before) return
-    for (const [id, el] of cardEls.current) {
-      const old = before.get(id)
-      if (!old) continue
-      const now = el.getBoundingClientRect()
-      const dx = old.left - now.left
-      const dy = old.top - now.top
-      if (dx || dy) {
-        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-          duration: 650,
-          easing: 'cubic-bezier(.2,.8,.2,1)',
-        })
-      }
-    }
-  }, [crm])
-
-  // Voice wave: drawn only while the example call is ringing or talking and the story is active.
+  // Voice wave: runs only while the example call is ringing or talking and the story is active.
+  // Compositor animations (scaleY with literal values), so it costs the main thread nothing.
   useEffect(() => {
-    const lines = waveRefs.current
-    const flat = () => lines.forEach((line) => line && (line.setAttribute('y1', '22.7'), line.setAttribute('y2', '25.3')))
     const talking = mode === 'talk' || mode === 'filter'
-    if (!active || !(talking || mode === 'ring')) {
-      flat()
-      return
-    }
-    let frame
-    let last = 0
-    const draw = (ms) => {
-      frame = requestAnimationFrame(draw)
-      if (ms - last < 30) return
-      last = ms
-      const t = ms / 1000
-      lines.forEach((line, i) => {
-        if (!line) return
-        const envelope = 0.22 + 0.78 * Math.pow(Math.sin((i / 35) * Math.PI), 0.7)
-        const syllable = Math.pow(Math.max(0, Math.sin(t * 4.8) + 0.45 * Math.sin(t * 9.1)), 1.3)
-        const texture = Math.abs(Math.sin(i * 1.71 + t * 12) * Math.cos(i * 0.39 - t * 5))
-        const h = talking
-          ? 1.5 + Math.min(20, 19 * envelope * texture * syllable)
-          : 2 + 8 * envelope * Math.abs(Math.sin(t * 8))
-        line.setAttribute('y1', String(24 - h))
-        line.setAttribute('y2', String(24 + h))
+    if (!active || !(talking || mode === 'ring')) return
+    const animations = waveRefs.current
+      .filter((bar) => bar && bar.animate)
+      .map((bar, i) => {
+        const { keyframes, duration } = talking ? waveTalk(i) : waveRing(i)
+        return bar.animate(keyframes, { duration, iterations: Infinity, easing: 'ease-in-out' })
       })
-    }
-    frame = requestAnimationFrame(draw)
-    return () => {
-      cancelAnimationFrame(frame)
-      flat()
-    }
+    return () => animations.forEach((a) => a.cancel())
   }, [active, mode])
 
   return (
@@ -481,13 +469,16 @@ export default function ReceptionistStory({ copy }) {
             </div>
           </div>
 
-          <CrmBoard crm={crm} cardEls={cardEls} />
+          <CrmBoard crm={crm} />
         </div>
 
         <CallPanel step={step} waveRefs={waveRefs} />
       </div>
 
-      <Journeys step={step} typed={step === 0 ? typed : null} />
+      <div className={styles.storygrid}>
+        <Journey i={0} step={laterStep} typed={laterStep === 0 ? typed : null} />
+        <Journey i={1} step={laterStep} typed={laterStep === 0 ? typed : null} />
+      </div>
 
       <div className={styles.timeline} role="group" aria-label="Story steps">
         {storySteps.map((s, i) => (

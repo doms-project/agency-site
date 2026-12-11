@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
+import { countZeroScript } from '@/components/motion/countFromZero'
 import { localSeoPage as copy } from '@/lib/siteCopy'
 import {
   auditTiles,
@@ -39,6 +40,8 @@ export default function LocalSeoPage() {
     <div className={styles.page}>
       <SharedNavbar />
       <main className={styles.main}>
+        {/* Before first paint: counters show their start value when motion is allowed. */}
+        <script dangerouslySetInnerHTML={{ __html: countZeroScript }} />
         <div className={styles.wrap}>
           <div className={styles.eyebrow}>{copy.eyebrow}</div>
           <h1 className={styles.h1}>{copy.heading}</h1>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motionAllowed, releaseCountZero } from '@/components/motion/countFromZero'
 import { useOnScreen, usePageVisible, useReducedMotion } from '@/components/motion/useMotion'
 import { leadPanels, legend } from './localSeoData'
 import styles from './RankingTimelapse.module.css'
@@ -8,9 +9,14 @@ import styles from './RankingTimelapse.module.css'
 // 90-day Google Maps ranking simulation (prototype local-seo.html) on the offline Cleveland schematic.
 // No map tiles, no city tour, no live data. Server-rendered at day 90, so it reads correctly with no
 // animation. Plays once (9s) when it comes on screen, pauses while off screen or in a hidden tab, then
-// rests on day 90. Reduced motion keeps day 90. Frames write straight to the DOM (~30 per second).
+// rests on day 90. Reduced motion keeps day 90.
+// Smooth motion (progress bar, clock hands, chart lines) runs as compositor animations (transform
+// only), and their clock drives the rest: pins and numbers are written to the DOM 10 times a second.
+// With motion allowed everything starts at day 0 from first paint (see countFromZero.js); with
+// reduced motion or no JS it shows day 90.
 
 const DURATION = 9000
+const STEP_MS = 100
 const PINS = 49
 const RING = 182.2
 const ease = (p) => p * p * (3 - 2 * p)
@@ -56,11 +62,13 @@ function frame(t) {
     coverage: `${Math.round((top3 / PINS) * 100)}%`,
     leads: leadPanels.map((panel) => String(Math.round(e * panel.target))),
     status: leadPanels.map((panel) => (p > panel.at ? panel.done : 'Waiting')),
-    lines: leadPanels.map((panel) => linePoints(p, panel.line)),
   }
 }
 
 const FINAL = frame(DURATION)
+const ZERO = frame(0)
+// The chart lines are drawn once at full length and revealed by a transform (see createAnims).
+const LINES = leadPanels.map((panel) => linePoints(1, panel.line))
 
 export default function RankingTimelapse({ note }) {
   const rootRef = useRef(null)
@@ -71,6 +79,7 @@ export default function RankingTimelapse({ note }) {
   const r = { day: useRef(null), month: useRef(null), minute: useRef(null), hour: useRef(null), ring: useRef(null), coverage: useRef(null), progress: useRef(null) }
   const elapsedRef = useRef(DURATION)
   const shownRef = useRef(FINAL)
+  const animsRef = useRef([])
 
   const [started, setStarted] = useState(false)
   const [done, setDone] = useState(false)
@@ -87,65 +96,105 @@ export default function RankingTimelapse({ note }) {
     f.pins.forEach((n, i) => {
       const el = pinRefs.current[i]
       if (!el || (prev !== f && prev.pins[i] === n)) return
-      el.textContent = pinText(n)
+      el.firstChild.textContent = pinText(n)
       el.style.background = pinColor(n)
     })
     const set = (ref, text) => ref.current && ref.current.textContent !== text && (ref.current.textContent = text)
     set(r.day, f.day)
     set(r.month, f.month)
     set(r.coverage, f.coverage)
-    r.minute.current?.setAttribute('transform', `rotate(${f.p * 1080} 32 32)`)
-    r.hour.current?.setAttribute('transform', `rotate(${f.p * 360} 32 32)`)
-    r.ring.current?.setAttribute('stroke-dashoffset', String(RING * (1 - f.p)))
-    if (r.progress.current) r.progress.current.style.transform = `scaleX(${f.p})`
+    r.ring.current?.setAttribute('stroke-dashoffset', (RING * (1 - f.p)).toFixed(1))
     f.leads.forEach((text, i) => set({ current: leadRefs.current[i] }, text))
     f.status.forEach((text, i) => set({ current: statusRefs.current[i] }, text))
-    f.lines.forEach((points, i) => lineRefs.current[i]?.setAttribute('points', points))
     shownRef.current = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Compositor animations for the smooth parts, created once (motion allowed only) and kept paused
+  // until playing. Linear over the whole run, so their time is the simulation time.
+  const createAnims = () => {
+    if (animsRef.current.length) return
+    const opts = { duration: DURATION, easing: 'linear', fill: 'both' }
+    const add = (el, from, to) => el?.animate && animsRef.current.push(el.animate([{ transform: from }, { transform: to }], opts))
+    add(r.progress.current, 'scaleX(0)', 'scaleX(1)')
+    add(r.minute.current, 'rotate(0deg)', 'rotate(1080deg)')
+    add(r.hour.current, 'rotate(0deg)', 'rotate(360deg)')
+    // Each chart line is revealed left to right: its clip box slides in while the line inside
+    // slides the other way, so the line itself stays still.
+    lineRefs.current.forEach((clip) => {
+      add(clip, 'translateX(-100%)', 'none')
+      add(clip?.firstChild, 'translateX(100%)', 'none')
+    })
+    animsRef.current.forEach((a) => a.pause())
+  }
+  const seek = (t) => animsRef.current.forEach((a) => (a.currentTime = t))
+  const clock = () => (animsRef.current.length ? Number(animsRef.current[0].currentTime) : elapsedRef.current)
+
   const finish = useCallback(() => {
     elapsedRef.current = DURATION
+    animsRef.current.forEach((a) => {
+      a.currentTime = DURATION
+      a.pause()
+    })
     apply(FINAL)
     setDone(true)
   }, [apply])
 
-  // Reduced motion: stay on day 90.
+  // On mount, before paint: with motion allowed, rewind to day 0 (it plays when it comes on screen);
+  // with reduced motion, stay on day 90. Either way, drop the pre-paint CSS placeholder.
+  useLayoutEffect(() => {
+    if (motionAllowed()) {
+      createAnims()
+      elapsedRef.current = 0
+      apply(ZERO)
+    } else {
+      setDone(true)
+    }
+    releaseCountZero()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Reduced motion switched on later: stay on day 90.
   useEffect(() => {
     if (reduced) finish()
   }, [reduced, finish])
 
-  // First time on screen: rewind to day 0 and play.
+  // First time on screen: play.
   useEffect(() => {
-    if (started || !onScreen || !pageVisible || reduced) return
-    setStarted(true)
-    elapsedRef.current = 0
-    apply(frame(0))
-  }, [started, onScreen, pageVisible, reduced, apply])
+    if (!started && onScreen && pageVisible && !reduced) setStarted(true)
+  }, [started, onScreen, pageVisible, reduced])
 
   useEffect(() => {
     if (!active || !started) return
-    let raf
-    let last = null
-    let lastWrite = 0
-    const tick = (now) => {
-      if (last !== null) elapsedRef.current = Math.min(DURATION, elapsedRef.current + Math.min(now - last, 100))
+    createAnims()
+    const anims = animsRef.current
+    seek(elapsedRef.current)
+    anims.forEach((a) => a.play())
+    let timer
+    let last = performance.now()
+    const tick = () => {
+      const now = performance.now()
+      const t = anims.length ? clock() : elapsedRef.current + Math.min(now - last, 250)
       last = now
+      elapsedRef.current = Math.min(DURATION, t)
       if (elapsedRef.current >= DURATION) return finish()
-      if (now - lastWrite >= 33) {
-        lastWrite = now
-        apply(frame(elapsedRef.current))
-      }
-      raf = requestAnimationFrame(tick)
+      apply(frame(elapsedRef.current))
+      timer = setTimeout(tick, STEP_MS)
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    timer = setTimeout(tick, STEP_MS)
+    return () => {
+      clearTimeout(timer)
+      if (anims.length) elapsedRef.current = Math.min(DURATION, clock())
+      anims.forEach((a) => a.pause())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, started, apply, finish])
 
   const replay = () => {
+    createAnims()
     elapsedRef.current = 0
-    apply(frame(0))
+    seek(0)
+    apply(ZERO)
     setStarted(true)
     setPaused(false)
     setDone(false)
@@ -197,8 +246,14 @@ export default function RankingTimelapse({ note }) {
             </div>
             <div className={styles.pins} aria-hidden="true">
               {FINAL.pins.map((n, i) => (
-                <span key={i} ref={(el) => (pinRefs.current[i] = el)} className={styles.pin} style={{ background: pinColor(n) }}>
-                  {pinText(n)}
+                <span
+                  key={i}
+                  ref={(el) => (pinRefs.current[i] = el)}
+                  className={styles.pin}
+                  data-zero={pinText(ZERO.pins[i])}
+                  style={{ background: pinColor(n), '--zero-bg': pinColor(ZERO.pins[i]) }}
+                >
+                  <span>{pinText(n)}</span>
                 </span>
               ))}
             </div>
@@ -220,25 +275,33 @@ export default function RankingTimelapse({ note }) {
             <div aria-hidden="true" className={styles.clock}>
               <svg viewBox="0 0 64 64">
                 <circle cx="32" cy="32" fill="#15283a" r="29" stroke="#3a5067" strokeWidth="2" />
-                <circle ref={r.ring} cx="32" cy="32" fill="none" r="29" stroke="#58e8a0" strokeDasharray={RING} strokeDashoffset="0" strokeWidth="2.5" transform="rotate(-90 32 32)" />
+                <circle
+                  ref={r.ring}
+                  className={styles.clockRing}
+                  cx="32"
+                  cy="32"
+                  fill="none"
+                  r="29"
+                  stroke="#58e8a0"
+                  strokeDasharray={RING}
+                  strokeDashoffset="0"
+                  strokeWidth="2.5"
+                  transform="rotate(-90 32 32)"
+                />
                 <path d="M32 8v5M56 32h-5M32 56v-5M8 32h5" stroke="#a8b6ca" strokeLinecap="round" strokeWidth="2" />
-                <g ref={r.hour} transform="rotate(360 32 32)">
-                  <path d="M32 32V19" stroke="#e5f5ed" strokeLinecap="round" strokeWidth="3.5" />
-                </g>
-                <g ref={r.minute} transform="rotate(1080 32 32)">
-                  <path d="M32 32V12" stroke="#58e8a0" strokeLinecap="round" strokeWidth="2.5" />
-                </g>
-                <circle cx="32" cy="32" fill="#58e8a0" r="3" />
               </svg>
+              <i ref={r.hour} className={styles.hourHand} />
+              <i ref={r.minute} className={styles.minuteHand} />
+              <i className={styles.hub} />
             </div>
             <div>
               <small>YOUR POTENTIAL 90-DAY JOURNEY</small>
-              <div className={styles.dayread} ref={r.day}>
-                {FINAL.day}
+              <div className={styles.dayread} data-zero={ZERO.day}>
+                <span ref={r.day}>{FINAL.day}</span>
               </div>
-              <span className={styles.sub} ref={r.month}>
-                {FINAL.month}
-              </span>
+              <div className={`${styles.sub} ${styles.month}`} data-zero={ZERO.month}>
+                <span ref={r.month}>{FINAL.month}</span>
+              </div>
             </div>
           </div>
           <div className={styles.track} aria-hidden="true">
@@ -252,7 +315,9 @@ export default function RankingTimelapse({ note }) {
           </div>
           <div className={styles.top}>
             <span className={styles.sub}>Top 3 coverage</span>
-            <strong ref={r.coverage}>{FINAL.coverage}</strong>
+            <strong className={styles.coverage} data-zero={ZERO.coverage}>
+              <span ref={r.coverage}>{FINAL.coverage}</span>
+            </strong>
           </div>
         </section>
 
@@ -264,7 +329,7 @@ export default function RankingTimelapse({ note }) {
                 <span className={styles.tag}>{panel.tag}</span>
               </div>
               <div className={styles.metric}>
-                <b className={styles.counter}>
+                <b className={styles.counter} data-zero={ZERO.leads[i]}>
                   <span className={styles.counterSizer} aria-hidden="true">
                     {panel.target}
                   </span>
@@ -272,21 +337,26 @@ export default function RankingTimelapse({ note }) {
                 </b>{' '}
                 <span>leads / month · example</span>
               </div>
-              <svg className={styles.chart} aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 300 85">
-                <path d="M0 80H300M0 40H300" fill="none" stroke="#304155" strokeDasharray="4 5" />
-                <polyline
-                  ref={(el) => (lineRefs.current[i] = el)}
-                  fill="none"
-                  points={FINAL.lines[i]}
-                  stroke="#60e4b1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="3"
-                />
-              </svg>
+              <div className={styles.chart} aria-hidden="true">
+                <svg preserveAspectRatio="none" viewBox="0 0 300 85">
+                  <path d="M0 80H300M0 40H300" fill="none" stroke="#304155" strokeDasharray="4 5" />
+                </svg>
+                <div ref={(el) => (lineRefs.current[i] = el)} className={styles.lineClip}>
+                  <svg preserveAspectRatio="none" viewBox="0 0 300 85">
+                    <polyline
+                      fill="none"
+                      points={LINES[i]}
+                      stroke="#60e4b1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="3"
+                    />
+                  </svg>
+                </div>
+              </div>
               <div className={styles.request}>
                 <span>{panel.request}</span>
-                <b className={styles.counter}>
+                <b className={styles.counter} data-zero={ZERO.status[i]}>
                   <span className={styles.counterSizer} aria-hidden="true">
                     {panel.done}
                   </span>

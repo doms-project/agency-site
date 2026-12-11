@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { motionAllowed, releaseCountZero } from '@/components/motion/countFromZero'
 import { useOnScreen, usePageVisible, useReducedMotion } from '@/components/motion/useMotion'
 import { exampleFeed, funnelStages, funnelTotals } from './demoData'
 import styles from './SeoFunnel.module.css'
@@ -10,6 +11,8 @@ import styles from './SeoFunnel.module.css'
 // fallback). Counters, particles and the example feed play each time the funnel comes on screen and
 // stop when it leaves; reduced motion keeps the final state. A Pause toggle is visually hidden until
 // keyboard focus (like the hero). Counters write text directly, so a frame never re-renders React.
+// With motion allowed the counters start at zero from first paint (see countFromZero.js), never
+// flashing their final value; with reduced motion or no JS they show the final value.
 
 const ICONS = {
   search: (
@@ -46,9 +49,10 @@ const fallKeyframes = (x) => [
 ]
 
 // Counting text sits on top of an invisible copy of its final value, so it never changes size.
-function Counter({ className, final, innerRef, hidden }) {
+// data-zero is the start value CSS shows before the app mounts (motion allowed only).
+function Counter({ className, final, zero, innerRef, hidden }) {
   return (
-    <span className={`${styles.counter} ${className || ''}`} aria-hidden={hidden || undefined}>
+    <span className={`${styles.counter} ${className || ''}`} data-zero={zero} aria-hidden={hidden || undefined}>
       <span className={styles.counterSizer} aria-hidden="true">
         {final}
       </span>
@@ -104,7 +108,8 @@ export default function SeoFunnel({ copy }) {
     let last = 0
     const tick = (now) => {
       if (token !== tokenRef.current) return
-      const raw = Math.min(1, (now - start) / duration)
+      // rAF time can be slightly earlier than `start`; clamp so a counter never shows a negative value.
+      const raw = Math.min(1, Math.max(0, (now - start) / duration))
       if (raw === 1 || now - last >= 32) {
         last = now
         write(target * ease(raw))
@@ -167,9 +172,26 @@ export default function SeoFunnel({ copy }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Motion allowed: start every counter (and the ring) at zero as soon as the app mounts, before
+  // paint, then drop the CSS placeholder. They count up when the funnel comes on screen.
+  useLayoutEffect(() => {
+    if (motionAllowed()) {
+      funnelStages.forEach((_, i) => {
+        if (numberRefs.current[i]) numberRefs.current[i].textContent = '0'
+      })
+      setText(refs.searches, '0')
+      setText(refs.pipeline, '$0')
+      setText(refs.money, '$0')
+      setRate(0)
+    }
+    releaseCountZero()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Play each time it comes on screen (as the prototype does); stop when it leaves or the tab hides.
   useEffect(() => {
-    if (reduced || paused) {
+    // motionAllowed() too: `reduced` is only known after the first effect pass.
+    if (reduced || paused || !motionAllowed()) {
       finish()
       return
     }
@@ -246,7 +268,7 @@ export default function SeoFunnel({ copy }) {
               <span>Google Searches</span>
               <span className={styles.tag}>Example change</span>
             </div>
-            <Counter className={styles.statValue} final={fmt(funnelTotals.searches)} innerRef={refs.searches} />
+            <Counter className={styles.statValue} final={fmt(funnelTotals.searches)} zero="0" innerRef={refs.searches} />
             <div className={styles.statMeta}>
               <span>visibility this month</span>
               <span>vs previous period</span>
@@ -276,7 +298,7 @@ export default function SeoFunnel({ copy }) {
             </div>
             <div className={styles.ringWrap}>
               <div>
-                <Counter className={styles.statValue} final={`${funnelTotals.rate.toFixed(1)}%`} innerRef={refs.rate} />
+                <Counter className={styles.statValue} final={`${funnelTotals.rate.toFixed(1)}%`} zero="0.0%" innerRef={refs.rate} />
                 <div className={styles.statMeta}>
                   <span>clicks to leads</span>
                   <span>last 30 days</span>
@@ -287,6 +309,8 @@ export default function SeoFunnel({ copy }) {
                   <circle cx="50" cy="50" fill="none" r="39" stroke="#17314a" strokeWidth="11" />
                   <circle
                     ref={refs.ring}
+                    className={styles.ringValue}
+                    style={{ '--zero-offset': RING }}
                     cx="50"
                     cy="50"
                     fill="none"
@@ -299,7 +323,7 @@ export default function SeoFunnel({ copy }) {
                   />
                 </svg>
                 <div className={styles.center} aria-hidden="true">
-                  <Counter final={`${Math.round(funnelTotals.rate)}%`} innerRef={refs.rateCenter} hidden />
+                  <Counter final={`${Math.round(funnelTotals.rate)}%`} zero="0%" innerRef={refs.rateCenter} hidden />
                 </div>
               </div>
             </div>
@@ -310,7 +334,7 @@ export default function SeoFunnel({ copy }) {
               <span>Pipeline Value</span>
               <span className={styles.tag}>Example value</span>
             </div>
-            <Counter className={styles.statValue} final={money(funnelTotals.pipeline)} innerRef={refs.pipeline} />
+            <Counter className={styles.statValue} final={money(funnelTotals.pipeline)} zero="$0" innerRef={refs.pipeline} />
             <div className={styles.statMeta}>
               <span>modeled job revenue</span>
               <span>example scenario</span>
@@ -368,6 +392,7 @@ export default function SeoFunnel({ copy }) {
                   <Counter
                     className={styles.number}
                     final={fmt(stage.value)}
+                    zero="0"
                     innerRef={(el) => (numberRefs.current[i] = el)}
                   />
                 </li>
@@ -378,7 +403,7 @@ export default function SeoFunnel({ copy }) {
           <div className={styles.revenue}>
             <small>Illustrative job revenue</small>
             <strong>
-              <Counter final={money(funnelTotals.revenue)} innerRef={refs.money} />
+              <Counter final={money(funnelTotals.revenue)} zero="$0" innerRef={refs.money} />
             </strong>
             <span>{funnelTotals.revenueLine}</span>
           </div>

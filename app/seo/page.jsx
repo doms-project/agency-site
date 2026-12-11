@@ -3,6 +3,7 @@ import Link from 'next/link'
 import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 import SeoFunnel from '@/components/seo/SeoFunnel'
+import { countZeroScript } from '@/components/motion/countFromZero'
 import { seoPage as copy } from '@/lib/siteCopy'
 import styles from './seo.module.css'
 
@@ -30,6 +31,8 @@ export default function SeoPage() {
     <div className={styles.page}>
       <SharedNavbar />
       <main className={styles.main}>
+        {/* Before first paint: counters show their start value when motion is allowed. */}
+        <script dangerouslySetInnerHTML={{ __html: countZeroScript }} />
         <section className={styles.wrap} aria-labelledby="seo-funnel-heading">
           <SeoFunnel copy={copy} />
         </section>

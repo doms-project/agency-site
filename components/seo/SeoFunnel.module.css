@@ -344,6 +344,7 @@
 /* Counters: the invisible final value sizes the box; the counting text overlays it, right-aligned. */
 .counter {
   display: inline-grid;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Both spans fill the same cell (sized by the final value), so the counting span's box never moves;
@@ -363,6 +364,25 @@
 
 .statValue.counter > span {
   text-align: left;
+}
+
+/* Before the app mounts (motion allowed): show the start value over the hidden final value. */
+:global(html.count-zero) .counter[data-zero] > span {
+  visibility: hidden;
+}
+
+:global(html.count-zero) .counter[data-zero]::after {
+  content: attr(data-zero);
+  grid-area: 1 / 1;
+  text-align: right;
+}
+
+:global(html.count-zero) .statValue.counter[data-zero]::after {
+  text-align: left;
+}
+
+:global(html.count-zero) .ringValue {
+  stroke-dashoffset: var(--zero-offset);
 }
 
 .revenue {
