@@ -703,8 +703,6 @@ section {
 
 /* Optimize carousels and animated elements */
 .animate-scroll,
-.animate-scroll-left,
-.ecom-marquee,
 .portfolio-carousel-scroll {
   /* Only set will-change when animation is active */
   /* Remove will-change when animation is paused */
@@ -781,7 +779,6 @@ a[href],
 }
 
 /* Service cards and other interactive elements */
-.service-card,
 .glass-card,
 [class*="card"] {
   /* Prevent flickering on hover */
@@ -880,15 +877,6 @@ a[href],
   }
 }
 
-@keyframes scroll-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 @keyframes portfolio-scroll-mobile {
   0% {
     transform: translate3d(0, 0, 0);
@@ -964,17 +952,6 @@ a[href],
   }
 }
 
-@keyframes ecom-marquee-scroll-reverse {
-  0% {
-    /* Start at -50% offset by half a card (172px) to show full cards */
-    transform: translate3d(calc(-50% + 172px), 0, 0);
-  }
-  100% {
-    /* End at 0% offset by half a card (172px) for seamless loop */
-    transform: translate3d(172px, 0, 0);
-  }
-}
-
 /* Partner carousel - moves LEFT (0% to -50%) - CSS Animation */
 .partner-carousel .animate-scroll,
 section.partner-carousel .animate-scroll,
@@ -1008,118 +985,6 @@ section.partner-carousel .animate-scroll,
 .partner-carousel .animate-scroll:hover,
 section.partner-carousel .animate-scroll:hover,
 .partner-carousel > div > div.animate-scroll:hover {
-  animation-play-state: running !important;
-}
-
-/* Client logos section - moves LEFT (0% to -50%) - CSS Animation */
-.client-logos-section .animate-scroll-left,
-section.client-logos-section .animate-scroll-left,
-.client-logos-section > div > div.animate-scroll-left {
-  animation: scroll-left 120s linear infinite !important;
-  will-change: transform !important;
-  animation-fill-mode: both !important;
-  transition: none !important;
-  animation-delay: 0s !important;
-  position: relative;
-  z-index: 1;
-  will-change: transform;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  animation-iteration-count: infinite !important;
-}
-
-/* Much slower on mobile for better viewing - OVERRIDE ALL OTHER RULES */
-@media (max-width: 768px) {
-  .client-logos-section .animate-scroll-left,
-  section.client-logos-section .animate-scroll-left,
-  .client-logos-section > div > div.animate-scroll-left,
-  .animate-scroll-left {
-    animation: scroll-left 50s linear infinite !important;
-    animation-duration: 50s !important;
-  }
-}
-
-/* Keep running on hover */
-.client-logos-section .animate-scroll-left:hover,
-section.client-logos-section .animate-scroll-left:hover,
-.client-logos-section > div > div.animate-scroll-left:hover {
-  animation-play-state: running !important;
-}
-
-/* CPG brands section - moves RIGHT (-50% to 0%) - CSS Animation */
-#cpg-brands .ecom-marquee,
-section#cpg-brands .ecom-marquee,
-#cpg-brands > div > div.ecom-marquee {
-  animation: ecom-marquee-scroll-reverse 120s linear infinite !important;
-  will-change: transform !important;
-  animation-fill-mode: both !important;
-  transition: none !important;
-  animation-delay: 0s !important;
-  position: relative;
-  z-index: 1;
-  will-change: transform;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  animation-iteration-count: infinite !important;
-}
-
-/* Much slower on mobile - OVERRIDE ALL OTHER RULES */
-@media (max-width: 768px) {
-  #cpg-brands .ecom-marquee,
-  section#cpg-brands .ecom-marquee,
-  #cpg-brands > div > div.ecom-marquee,
-  .ecom-marquee {
-    animation: ecom-marquee-scroll-reverse 190s linear infinite !important;
-    animation-duration: 190s !important;
-  }
-}
-
-/* Keep running on hover */
-#cpg-brands .ecom-marquee:hover,
-section#cpg-brands .ecom-marquee:hover,
-#cpg-brands > div > div.ecom-marquee:hover {
-  animation-play-state: running !important;
-}
-
-/* Local business growth section - moves RIGHT (-50% to 0%) - CSS Animation */
-#local-business-growth .ecom-marquee,
-section#local-business-growth .ecom-marquee,
-#local-business-growth > div > div.ecom-marquee {
-  animation: ecom-marquee-scroll-reverse 120s linear infinite !important;
-  will-change: transform !important;
-  animation-fill-mode: both !important;
-  transition: none !important;
-  animation-delay: 0s !important;
-  position: relative;
-  z-index: 1;
-  will-change: transform;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  animation-iteration-count: infinite !important;
-  width: fit-content;
-  min-width: 200%;
-}
-
-/* Much slower on mobile - OVERRIDE ALL OTHER RULES */
-@media (max-width: 768px) {
-  #local-business-growth .ecom-marquee,
-  section#local-business-growth .ecom-marquee,
-  #local-business-growth > div > div.ecom-marquee {
-    animation: ecom-marquee-scroll-reverse 190s linear infinite !important;
-    animation-duration: 190s !important;
-  }
-}
-
-/* Keep running on hover */
-#local-business-growth .ecom-marquee:hover,
-section#local-business-growth .ecom-marquee:hover,
-#local-business-growth > div > div.ecom-marquee:hover {
   animation-play-state: running !important;
 }
 
@@ -1181,29 +1046,6 @@ section#local-business-growth .ecom-marquee:hover,
 #portfolio .card-content:hover {
   /* When hovered, prevent GSAP from animating scale */
   will-change: transform, box-shadow;
-}
-
-/* CPG Brand Cards - Fixed size, scoped to prevent affecting other sections */
-#cpg-brands .service-card,
-section#cpg-brands .service-card,
-.ecom-marquee .service-card {
-  width: 344px !important;
-  height: 344px !important;
-  min-width: 344px !important;
-  min-height: 344px !important;
-  max-width: 344px !important;
-  max-height: 344px !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* Ensure cards are fully visible on mobile */
-@media (max-width: 768px) {
-  /* Service section mobile cards */
-  .service-card {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
 }
 
 /* Flip Card Styles */
@@ -1737,9 +1579,7 @@ section#cpg-brands .service-card,
 @media (max-width: 768px) {
   /* Partner and Client carousels - fastest */
   .animate-scroll,
-  [class*="animate-scroll"],
-  .animate-scroll-left,
-  [class*="animate-scroll-left"] {
+  [class*="animate-scroll"] {
     animation-duration: 50s !important;
   }
   
@@ -1749,18 +1589,11 @@ section#cpg-brands .service-card,
   [data-mobile-carousel="true"] {
     animation-duration: 70s !important;
   }
-  
-  /* Other carousels (CPG, Local Business) - slower */
-  .ecom-marquee,
-  [class*="ecom-marquee"] {
-    animation-duration: 190s !important;
-  }
 }
 
 /* Fix for Services and Pricing grid - force 4 columns at lg+ */
 /* This fixes a Tailwind CSS cascade issue where md:grid-cols-2 overrides lg:grid-cols-4 */
 @media (min-width: 1024px) {
-  .services-grid-fix,
   .pricing-grid-fix,
   /* Also target Tailwind classes directly as fallback */
   .lg\:grid-cols-4,

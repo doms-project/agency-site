@@ -3,12 +3,8 @@
 import { useEffect, useMemo, useState, useRef, useCallback, Suspense, lazy } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { clientSectionHtml } from '@/sections/clientSectionHtml'
-import { cpgSectionHtml } from '@/sections/cpgSectionHtml'
-import { servicesSectionHtml } from '@/sections/servicesSectionHtml'
 // aboutSectionHtml replaced with TeamScrollSection component
 const TeamScrollSection = lazy(() => import('@/components/TeamScrollSection'))
-import { approachSectionHtml } from '@/sections/approachSectionHtml'
 import { contactSectionHtml } from '@/sections/contactSectionHtml'
 import { pricingSectionHtml } from '@/sections/pricingSectionHtml'
 import SharedNavbar from '@/components/SharedNavbar'
@@ -224,8 +220,6 @@ export default function Page() {
       // EXCLUDE portfolio-carousel-scroll - it's handled purely by CSS animation
       const carousels = [
         { selector: '.partner-carousel .animate-scroll' },
-        { selector: '.client-logos-section .animate-scroll-left' },
-        { selector: '#cpg-brands .ecom-marquee' }, // CPG brands - scoped to #cpg-brands
         // Portfolio carousel is handled purely by CSS - don't touch it here
       ]
       
@@ -328,7 +322,7 @@ export default function Page() {
         
         logos.forEach((logo) => {
           // Double-check it's not inside a carousel container - check all carousel sections
-          const isInCarousel = logo.closest('.animate-scroll, .animate-scroll-left, .ecom-marquee, .portfolio-carousel-scroll, .partner-carousel, .client-logos-section, #cpg-brands, #portfolio')
+          const isInCarousel = logo.closest('.animate-scroll, .portfolio-carousel-scroll, .partner-carousel, #portfolio')
           if (!isInCarousel && logo.tagName === 'IMG') {
             logo.style.transform = `rotateX(${y * 20}deg) rotateY(${x * 20}deg)`
             logo.style.transition = 'transform 0.1s ease-out'
@@ -547,12 +541,10 @@ export default function Page() {
       // Valid sections
       const validSections = [
         'hero',
-        'services',
         'about',
         'testimonials',
         'contact',
         'pricing',
-        'approach',
         'team'
       ]
 
@@ -595,23 +587,20 @@ export default function Page() {
       if (!el) return true
       // Check if element or any parent has marquee classes
       const hasMarqueeClass = el.classList.contains('animate-scroll') || 
-                            el.classList.contains('animate-scroll-left') ||
-                            el.classList.contains('ecom-marquee') ||
                             el.classList.contains('portfolio-carousel-scroll') ||
                             el.classList.contains('partner-carousel') ||
-                            el.classList.contains('client-logos-section') ||
                             el.classList.contains('card-content') // Exclude portfolio cards from scroll reveal
       
       if (hasMarqueeClass) return true
       
       // Check parent containers
-      const parent = el.closest('.animate-scroll, .animate-scroll-left, .ecom-marquee, .portfolio-carousel-scroll, .partner-carousel, .client-logos-section, #portfolio')
+      const parent = el.closest('.animate-scroll, .portfolio-carousel-scroll, .partner-carousel, #portfolio')
       return !!parent
     }
 
     const revealOnLoad = () => {
       // Reveal elements that are already in viewport on initial load
-      const sections = ['services', 'about', 'approach', 'contact']
+      const sections = ['about', 'contact']
       
       sections.forEach((sectionId) => {
         const section = document.getElementById(sectionId)
@@ -716,7 +705,7 @@ export default function Page() {
     // Observe all sections with scroll reveal elements (not just services)
     const observerTimer = setTimeout(() => {
       // Target all sections that might have scroll reveal animations
-      const sections = ['services', 'about', 'approach', 'contact']
+      const sections = ['about', 'contact']
       const observed = new Set()
       
       sections.forEach((sectionId) => {
@@ -787,24 +776,6 @@ export default function Page() {
         </ErrorBoundary>
         
         <ErrorBoundary>
-          <div className="scroll-fade-in section-overlap bg-gradient-to-b from-black via-[#0a0a0a] to-black" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
-            <RawHtml html={servicesSectionHtml} />
-          </div>
-        </ErrorBoundary>
-        
-        <ErrorBoundary>
-          <div className="scroll-fade-in section-overlap-next" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
-            <RawHtml html={clientSectionHtml} />
-          </div>
-        </ErrorBoundary>
-        
-        <ErrorBoundary>
-          <div className="scroll-fade-in section-overlap bg-gradient-to-b from-black via-[#0a0a0a] to-black" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
-            <RawHtml html={cpgSectionHtml} />
-          </div>
-        </ErrorBoundary>
-        
-        <ErrorBoundary>
           <div className="scroll-slide-up section-overlap-next" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
             <Suspense fallback={<CarouselSkeleton />}>
               <TestimonialsCarousel />
@@ -823,12 +794,6 @@ export default function Page() {
             <TeamScrollSection />
           </Suspense>
         </ErrorBoundary> */}
-        
-        <ErrorBoundary>
-          <div className="scroll-fade-in section-overlap-next" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem', marginBottom: '-1rem' }}>
-            <RawHtml html={approachSectionHtml} />
-          </div>
-        </ErrorBoundary>
         
         <ErrorBoundary>
           <div className="scroll-fade-in section-overlap bg-gradient-to-b from-black via-[#0a0a0a] to-black" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem', marginBottom: '-1rem' }}>
