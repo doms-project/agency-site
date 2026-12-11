@@ -1,0 +1,355 @@
+/* V11 second section: service intro + example notifications + results strip.
+   !important on top padding/margin below: legacy CSS (public/legacy-css/2bf253bf30ea09a7.css) has
+   `main,section{margin-top:0!important;padding-top:0!important}`, which would zero them otherwise. */
+
+.section {
+  position: relative;
+  padding: 85px 5% 90px;
+  padding-top: 85px !important;
+  background: radial-gradient(ellipse at 50% 0, #102333 0, transparent 70%), #06080b;
+  border-top: 1px solid rgba(255, 255, 255, 0.086);
+  color: #f5f7fa;
+  text-align: center;
+}
+
+.inner {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.intro {
+  position: relative;
+  isolation: isolate;
+  min-height: 260px;
+  padding-top: 12px;
+}
+
+.kicker {
+  margin: 0 0 24px;
+  color: #7cbde3;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heading {
+  position: relative;
+  z-index: 1;
+  max-width: 1050px;
+  margin: 0 auto 30px;
+  font-size: clamp(28px, 3.75vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+
+/* Resting state = the glow animation's end state, so it looks the same before, after and without it. */
+.glow {
+  position: relative;
+  display: inline-block;
+  color: #7cbde3;
+  text-shadow: 0 0 14px rgba(83, 179, 240, 0.165);
+}
+
+.glow::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -12px;
+  z-index: -1;
+  height: 25px;
+  background: rgba(57, 157, 229, 0.23);
+  filter: blur(24px);
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+/* Plays twice once the section is in view, then stops. */
+.inView .glow {
+  animation: softBlue 9s ease-in-out 2 forwards;
+}
+
+.inView .glow::after {
+  animation: softHalo 9s ease-in-out 2 forwards;
+}
+
+@keyframes softBlue {
+  0%, 100% { color: #7cbde3; text-shadow: 0 0 14px rgba(83, 179, 240, 0.165); }
+  50% { color: #a8dcff; text-shadow: 0 0 27px rgba(83, 179, 240, 0.42); }
+}
+
+@keyframes softHalo {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  color: #b7c0ca;
+  font-size: clamp(18px, 2vw, 25px);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+
+/* Typing: each character fades in at its own delay. Opacity only, so no layout change. */
+.typing .ch {
+  animation: charIn 1ms linear both;
+}
+
+@keyframes charIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Example notifications: desktop only, one sequence, decorative (aria-hidden in markup). */
+.noticeLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.note {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 158px;
+  max-width: 205px;
+  padding: 11px 13px;
+  background: linear-gradient(135deg, rgba(25, 43, 58, 0.91), rgba(12, 22, 34, 0.96));
+  border: 1px solid rgba(140, 201, 237, 0.25);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4), 0 0 18px rgba(107, 179, 226, 0.08);
+  text-align: left;
+  opacity: 0;
+}
+
+.left { left: 0; }
+.right { right: 0; }
+/* Anchored to the bottom so they sit beside the supporting copy, clear of the heading. */
+.n1, .n2 { bottom: 24px; }
+.n3, .n4 { bottom: -14px; }
+
+.note b {
+  display: block;
+  color: #f5f8ff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.note small {
+  display: block;
+  margin-top: 4px;
+  color: #aebccd;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.noteIcon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(121, 197, 239, 0.11);
+  color: #9ddaff;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.noteIcon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Small spark burst as each note leaves. */
+.note i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.note i::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a7e4ff;
+  box-shadow: 45px -22px #7bc4ef, -45px -22px #a7e4ff, 55px 14px #e7c36d, -55px 14px #7bc4ef, 0 -40px #7bc4ef;
+  opacity: 0;
+}
+
+.noteCaption {
+  position: absolute;
+  right: 0;
+  bottom: -32px;
+  color: #a9b9c8;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+}
+
+.inView .note {
+  animation: noticeInOut 4.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.inView .note i::after {
+  animation: noticeSpark 4.6s ease-out both;
+}
+
+.inView .n1, .inView .n1 i::after { animation-delay: 0.8s; }
+.inView .n2, .inView .n2 i::after { animation-delay: 5.6s; }
+.inView .n3, .inView .n3 i::after { animation-delay: 10.4s; }
+.inView .n4, .inView .n4 i::after { animation-delay: 15.2s; }
+
+/* Caption is up for the whole sequence (0.8s – 19.8s). */
+.inView .noteCaption {
+  animation: captionLife 20.4s linear both;
+}
+
+@keyframes noticeInOut {
+  0% { opacity: 0; transform: translateY(20px) scale(0.82); }
+  16%, 65% { opacity: 0.92; transform: translateY(0) scale(1); }
+  82% { opacity: 0.55; transform: translateY(-10px) scale(1.03); }
+  100% { opacity: 0; transform: translateY(-24px) scale(0.96); }
+}
+
+@keyframes noticeSpark {
+  0%, 78% { opacity: 0; transform: scale(0.3); }
+  84% { opacity: 0.48; }
+  100% { opacity: 0; transform: translateY(-22px) scale(1.5); }
+}
+
+@keyframes captionLife {
+  0%, 100% { opacity: 0; }
+  5%, 96% { opacity: 0.8; }
+}
+
+/* Results strip */
+.stats {
+  margin-top: 40px !important;
+  padding-top: 32px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.125);
+}
+
+.statsKicker {
+  margin: 0 0 25px;
+  color: #7cbde3;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 1150px;
+  margin: 0 auto;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 9px 14px;
+}
+
+.stat + .stat {
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.stat > div {
+  text-align: left;
+}
+
+.statIcon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: #7cbde3;
+}
+
+/* Ghost (final value, invisible) sets the box size; the live value starts at its left edge and
+   adds no width of its own, so counting never resizes or moves anything. */
+.statValue {
+  display: inline-grid;
+  color: #7cbde3;
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.statGhost,
+.statLive {
+  grid-area: 1 / 1;
+}
+
+.statGhost {
+  visibility: hidden;
+}
+
+.statLive {
+  contain: inline-size;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.statLabel {
+  display: block;
+  margin-top: 6px;
+  color: #f1f5fa;
+  font-size: clamp(10px, 1vw, 13px);
+  font-weight: 600;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1250px) {
+  .heading { font-size: clamp(28px, 3.7vw, 50px); }
+  .copy { max-width: 58%; } /* leaves ~190px per side for the example notifications */
+  .note { min-width: 145px; padding: 9px 11px; }
+  .note b { font-size: 11px; }
+  .note small { font-size: 9px; }
+}
+
+@media (max-width: 950px) {
+  .intro { min-height: 0; }
+  .heading { font-size: clamp(23px, 6vw, 34px); }
+  .copy { max-width: 100%; }
+  .noticeLayer { display: none; }
+}
+
+@media (max-width: 650px) {
+  .section { padding: 55px 5%; padding-top: 55px !important; }
+  .stats { margin-top: 30px !important; padding-top: 24px !important; }
+  .stat { flex-direction: column; gap: 7px; padding: 5px 4px; }
+  .stat > div { text-align: center; }
+  .statIcon { width: 25px; height: 25px; }
+  .statValue { font-size: clamp(22px, 6vw, 34px); }
+  .statLabel { font-size: 10px; letter-spacing: 0.01em; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noticeLayer { display: none; }
+  .inView .glow,
+  .inView .glow::after,
+  .typing .ch {
+    animation: none !important;
+  }
+}

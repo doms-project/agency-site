@@ -15,6 +15,7 @@ import { pricingSectionHtml } from '@/sections/pricingSectionHtml'
 import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 import HeroRotatingHeadline from '@/components/HeroRotatingHeadline'
+import ServiceIntro from '@/components/ServiceIntro'
 import * as siteCopy from '@/lib/siteCopy'
 import ErrorBoundary from '@/components/ErrorBoundary'
 // Lazy load heavy components - but preload hero background for faster initial render
@@ -34,37 +35,6 @@ const PrismHeroBackground = lazy(() => import('@/components/PrismHeroBackground'
 const WebsiteSurveyModal = lazy(() => import('@/components/WebsiteSurveyModal'))
 const WebsiteRevisionModal = lazy(() => import('@/components/WebsiteRevisionModal'))
 const GetStartedModal = lazy(() => import('@/components/GetStartedModal'))
-
-// Not rendered since the V11 hero (step 2). Kept for the V11 results/stats strip (step 3).
-const heroStats = [
-  { 
-    label: 'Longterm Clients', 
-    value: '35+',
-    icon: (
-      <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-      </svg>
-    )
-  },
-  { 
-    label: 'Calls Received', 
-    value: '25,000+',
-    icon: (
-      <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-      </svg>
-    )
-  },
-  { 
-    label: 'Leads Generated', 
-    value: '1,250+',
-    icon: (
-      <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-      </svg>
-    )
-  },
-]
 
 const socialLinks = [
   {
@@ -784,6 +754,10 @@ export default function Page() {
           <Suspense fallback={<HeroSectionSkeleton />}>
             <HeroSection />
           </Suspense>
+        </ErrorBoundary>
+
+        <ErrorBoundary>
+          <ServiceIntro />
         </ErrorBoundary>
         
         <ErrorBoundary>
