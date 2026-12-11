@@ -1,9 +1,9 @@
-/* V11 "Crush your competition" (prototype crush.html + index.html .yo-crush / .yo-bridge). */
+/* V11 "Crush your competition" (prototype crush.html + index.html .yo-crush). */
 
 .section {
   position: relative;
   /* The legacy sheet zeroes every section's top padding/margin with !important. */
-  padding: 24px 0 0 !important;
+  padding: 24px 0 28px !important;
   margin-top: 0 !important;
   background: #090a0d;
   color: #fff;
@@ -180,34 +180,6 @@
   width: 24px;
   height: 24px;
   flex: none;
-}
-
-/* Bridge CTA under the animation. */
-.bridge {
-  padding: 0 20px 28px;
-  text-align: center;
-}
-
-.bridgeBtn {
-  display: inline-block;
-  margin: 8px;
-  padding: 14px 22px;
-  border-radius: 10px;
-  background: #7cbde3;
-  color: #07131d;
-  font-weight: 700;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: background 0.2s;
-}
-
-.bridgeBtn:hover {
-  background: #a3d3ef;
-}
-
-.bridgeBtn:focus-visible {
-  outline: 2px solid #e7c36d;
-  outline-offset: 3px;
 }
 
 @keyframes crushOrbit {
