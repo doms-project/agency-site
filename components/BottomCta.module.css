@@ -1,0 +1,85 @@
+/* V11 bottom CTA (index.html .yo-end). */
+
+.section {
+  /* The legacy sheet zeroes every section's top padding/margin with !important. */
+  padding: 65px 5% !important;
+  margin-top: 0 !important;
+  border-top: 1px solid #ffffff18;
+  background: #080d15;
+  color: #f4f7fc;
+  text-align: center;
+}
+
+.heading {
+  margin: 0 0 15px;
+  font-size: clamp(26px, 3.7vw, 48px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.copy {
+  max-width: 650px;
+  margin: 0 auto 24px;
+  color: #b8c4d0;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 15px 22px;
+  border-radius: 12px;
+  background: #7cbde3;
+  color: #07131d;
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background 0.2s;
+}
+
+.primary:hover {
+  background: #a3d3ef;
+}
+
+.link,
+.audit {
+  color: #9bd0f0;
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.audit {
+  display: inline-block;
+  margin: 18px;
+  text-decoration: underline;
+}
+
+.primary:focus-visible,
+.link:focus-visible,
+.audit:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .primary {
+    white-space: normal;
+  }
+}

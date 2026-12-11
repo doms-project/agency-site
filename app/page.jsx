@@ -16,6 +16,8 @@ import SharedFooter from '@/components/SharedFooter'
 import HeroRotatingHeadline from '@/components/HeroRotatingHeadline'
 import ServiceIntro from '@/components/ServiceIntro'
 import PartnerLogos from '@/components/PartnerLogos'
+import CrushSection from '@/components/CrushSection'
+import BottomCta from '@/components/BottomCta'
 import * as siteCopy from '@/lib/siteCopy'
 import ErrorBoundary from '@/components/ErrorBoundary'
 // Lazy load heavy components - but preload hero background for faster initial render
@@ -773,6 +775,15 @@ export default function Page() {
               <SuccessStoriesCarousel />
             </Suspense>
           </div>
+        </ErrorBoundary>
+
+        {/* Not wrapped in scroll-fade-in: the crush animation does its own entrance. */}
+        <ErrorBoundary>
+          <CrushSection />
+        </ErrorBoundary>
+
+        <ErrorBoundary>
+          <BottomCta />
         </ErrorBoundary>
         
         <ErrorBoundary>
