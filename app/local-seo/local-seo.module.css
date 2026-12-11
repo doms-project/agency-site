@@ -1,0 +1,532 @@
+/* V11 /local-seo page (prototype local-seo.html): page shell, industries and the sample audit.
+   The ranking simulation styles itself (components/local-seo). */
+
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: #0b1220;
+  color: #f5f8fc;
+}
+
+.main {
+  flex: 1;
+  /* The legacy sheet zeroes every main/section top padding and margin with !important. */
+  padding: 0 !important;
+  margin-top: 0 !important;
+  background: #0b1220;
+  font-size: 16px;
+}
+
+.wrap {
+  max-width: 1160px;
+  margin: auto;
+  padding: 24px 14px;
+}
+
+.wrap p {
+  color: #a8b6ca;
+  line-height: 1.5;
+}
+
+.eyebrow,
+.wrap small {
+  color: #93a7bf;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.h1 {
+  margin: 10px 0;
+  font-size: clamp(30px, 5vw, 56px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+
+/* Industries */
+.industries {
+  margin-top: 64px !important;
+  padding-top: 34px !important;
+  border-top: 1px solid #29394d;
+}
+
+.sectionHeading {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.industryColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+.groupTitle {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.industryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.industry {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid #29394d;
+}
+
+.industry h4 {
+  align-self: center;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.wrap .industry p {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.arrow {
+  grid-row: 1 / 3;
+  align-self: start;
+  color: #70e6aa;
+  font-size: 18px;
+}
+
+/* Sample audit */
+.audit {
+  margin-top: 60px !important;
+  padding-top: 36px !important;
+  border-top: 1px solid #29394d;
+}
+
+.auditHeading {
+  margin: 10px 0;
+  font-size: clamp(27px, 4vw, 42px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.report {
+  width: 100%;
+  margin: 24px auto 0;
+  padding: 24px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 45px #0003;
+  color: #15223b;
+  font-family: system-ui, sans-serif;
+  container-type: inline-size;
+}
+
+.wrap .report p,
+.wrap .report small {
+  color: #52647a;
+}
+
+.report h3 {
+  font-weight: 700;
+}
+
+.auditBrand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.auditBrand img {
+  display: block;
+  flex: none;
+  width: 225px;
+  max-width: 100%;
+  height: auto;
+}
+
+.auditBrand span,
+.reportKicker {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pushRight {
+  margin-left: auto;
+}
+
+.reportTitle {
+  margin: 0 0 7px;
+  font-size: clamp(23px, 3.1vw, 36px);
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+}
+
+.wrap .flush {
+  margin: 0;
+}
+
+.auditFour {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 10px;
+}
+
+.auditTile {
+  min-width: 0;
+  padding: 9px;
+  border-radius: 13px;
+}
+
+.auditTile strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: clamp(15px, 2.5cqw, 24px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+
+.auditTile b {
+  display: block;
+  color: #15223b;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wrap .auditTile small {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.auditSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.rankPanel {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #e0e6ec;
+  border-radius: 14px;
+}
+
+.rankPanel h3,
+.demand h3 {
+  margin: 5px 0 8px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.wrap .rankNote {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+
+.rankline {
+  display: grid;
+  grid-template-columns: 24px minmax(65px, 1fr) minmax(20px, 0.5fr) minmax(75px, auto);
+  align-items: center;
+  gap: 5px;
+  padding: 7px 0;
+  border-bottom: 1px solid #e9edf2;
+}
+
+.ranknum {
+  padding: 8px 2px;
+  border-radius: 8px;
+  background: #eef2f7;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.rankline strong {
+  font-size: 12px;
+}
+
+.wrap .rankline small {
+  display: block;
+  font-size: 9px;
+}
+
+.money {
+  text-align: right;
+}
+
+.rankline .money strong {
+  font-size: 17px;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.rankbar {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e8edf2;
+}
+
+.rankbar i {
+  display: block;
+  height: 100%;
+  border-radius: 12px;
+  background: #199f80;
+}
+
+.current {
+  margin-top: 8px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #fce6ee;
+  color: #b81758;
+}
+
+.current .ranknum,
+.current .rankbar i {
+  background: #e94b86;
+  color: #fff;
+}
+
+.demand {
+  padding: 10px;
+  border-radius: 14px;
+  background: #15223b;
+  color: #fff;
+}
+
+.demand .reportKicker {
+  color: #35bfd1;
+}
+
+.demand h3 {
+  font-size: 23px;
+  letter-spacing: -0.045em;
+}
+
+.wrap .demand p {
+  color: #c9d5e5;
+  font-size: 12px;
+}
+
+.demandrow {
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 36px;
+  align-items: center;
+  gap: 4px;
+  margin: 5px 0;
+  font-size: 10px;
+}
+
+.demandrow .rankbar {
+  height: 9px;
+  background: #2a3c5d;
+}
+
+.demandrow .rankbar i {
+  background: #24b9d0;
+}
+
+.demandrow b {
+  text-align: right;
+}
+
+.advalue {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 13px;
+  background: #e2f5ed;
+}
+
+.advalue strong {
+  display: block;
+  color: #159775;
+  font-size: 25px;
+  letter-spacing: -0.04em;
+}
+
+.gameplan {
+  margin-top: 10px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: #eef8f4;
+  text-align: center;
+}
+
+.down {
+  color: #159775;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.gameplan h3 {
+  margin: 5px 0;
+  font-size: 23px;
+  letter-spacing: -0.035em;
+}
+
+.deliverables {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.deliverables > div {
+  padding: 9px;
+  border: 1px solid #dce6ed;
+  border-radius: 14px;
+  background: #f3f7fa;
+  font-size: 13px;
+}
+
+.deliverables b {
+  display: block;
+  margin: 5px 0;
+  color: #142139;
+  font-size: 13px;
+}
+
+.wrap .deliverables p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.stepIcon {
+  display: inline-grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 10px;
+  background: #dff3ea;
+  color: #12836b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.roadmap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.roadmap span {
+  flex: 1 1 100px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #e5f5ee;
+  color: #17664f;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.wrap .reportFoot {
+  margin: 16px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.auditCta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  text-align: center;
+}
+
+.ctaBtn {
+  display: inline-block;
+  padding: 14px 22px;
+  border-radius: 9px;
+  background: #7cbde3;
+  color: #08131b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ctaBtn:hover {
+  background: #96cdec;
+}
+
+.ctaBtn:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+@container (max-width: 620px) {
+  .auditSplit {
+    grid-template-columns: 1fr;
+  }
+
+  .auditFour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 420px) {
+  .rankline {
+    grid-template-columns: 24px minmax(65px, 1fr) minmax(75px, auto);
+  }
+
+  .rankline .rankbar {
+    display: none;
+  }
+
+  .deliverables {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 651px) {
+  .industryColumns {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+}
+
+@media (min-width: 761px) {
+  .wrap {
+    padding: 48px 24px;
+  }
+}
+
+@media (min-width: 951px) {
+  .report {
+    width: 96%;
+  }
+
+  .auditCta {
+    max-width: 96%;
+    margin-inline: auto;
+  }
+}
