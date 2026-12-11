@@ -1,0 +1,912 @@
+/* Receptionist + CRM story (prototype seo.html). The prototype stacks five style layers; these are
+   the values that win in it. */
+
+.story {
+  max-width: 1280px;
+  /* !important: the legacy sheet zeroes section top margin/padding. */
+  margin: 90px auto !important;
+  padding: 24px 20px 90px !important;
+  text-align: center;
+}
+
+.story p {
+  margin: 1em 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #24425f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0c1a2d, #0a1220);
+  box-shadow: 0 0 0 1px #0c1d31 inset, 0 0 26px #3f87c325;
+  color: #9ed6ff;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.story > h2 {
+  margin: 12px 0;
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.055em;
+}
+
+/* Receptionist card */
+.agent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 1020px;
+  margin: 30px auto 0;
+  padding: 16px;
+  border: 1px solid #395d7d;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #15283b, #0b1420);
+  box-shadow: 0 0 35px #4eafff22;
+  text-align: left;
+}
+
+.agenttop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.agentperson {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px 18px;
+  align-items: center;
+}
+
+.agentphoto {
+  grid-row: 1 / span 2;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border: 2px solid #80c6f0;
+  border-radius: 50%;
+  box-shadow: 0 0 20px #72baff22;
+}
+
+.agentintro {
+  min-width: 0;
+}
+
+.agentbadge {
+  color: #88e7b0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.agent h3 {
+  margin: 7px 0 8px;
+  font-size: clamp(21px, 3vw, 30px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.agent small {
+  display: block;
+  color: #b6c5d5;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Example CRM board */
+.crmSide {
+  padding: 16px 18px;
+  border: 1px solid #2b4660;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0f1b29, #0b121d);
+  box-shadow: 0 0 24px #4ca8ff12;
+  text-align: left;
+}
+
+.crmKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid #29516f;
+  border-radius: 999px;
+  background: #112033;
+  color: #9dd6ff;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.crmPipeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.crmCol {
+  min-width: 0;
+  min-height: 115px;
+  padding: 10px 7px;
+  border: 1px solid #22374f;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #101928, #0d1520);
+}
+
+.crmCol > span {
+  display: block;
+  color: #8ecbff;
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.crmCol > b {
+  display: block;
+  margin: 7px 0 8px;
+  font-size: 18px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.crmLane {
+  display: grid;
+  min-height: 57px;
+  align-content: start;
+  gap: 5px;
+}
+
+.crmTicket {
+  padding: 6px;
+  border: 1px solid #375b7c;
+  border-radius: 7px;
+  background: #16304a;
+  color: #e5f4ff;
+  font-size: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.crmTicket b {
+  margin: 0;
+  font-size: 10px;
+}
+
+.crmTicket em {
+  display: block;
+  margin-top: 4px;
+  color: #9ac8e9;
+  font-size: 9px;
+  font-style: normal;
+}
+
+.won {
+  border-color: #8a713e;
+  background: #30291a;
+}
+
+.crmEvent {
+  min-height: 34px;
+  margin-top: 12px;
+  color: #8ce3b1;
+  font-size: 12px;
+}
+
+.crmEvent > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.crmEvent > div::before {
+  content: '●';
+  font-size: 9px;
+}
+
+.crmFooter {
+  padding-top: 10px;
+  border-top: 1px solid #263e54;
+  color: #d8e8f7;
+  font-size: 13px;
+}
+
+/* Example call panel */
+.callpanel {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #2a435d;
+  border-radius: 14px;
+  background: #091321;
+}
+
+.callpanel[data-mode='ring'] {
+  border-color: #488dc1;
+}
+
+.callhead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.callring {
+  position: relative;
+  display: grid;
+  flex: 0 0 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: #16314a;
+  color: #92d4ff;
+}
+
+.callring svg {
+  width: 21px;
+  height: 21px;
+}
+
+.callpanel[data-mode='done'] .callring {
+  background: #13372a;
+  color: #81e8b2;
+}
+
+.callpanel[data-mode='filter'] .callring {
+  background: #33232b;
+  color: #f2a3a6;
+}
+
+.active .callpanel[data-mode='ring'] .callring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid #85ccff;
+  border-radius: 50%;
+  animation: incomingPulse 1.15s infinite;
+}
+
+.active .callpanel[data-mode='ring'] .callring svg {
+  animation: phoneWiggle 0.55s ease-in-out infinite;
+}
+
+.calllabels {
+  flex: 1;
+  min-width: 0;
+}
+
+.calllabels b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.calllabels > div > span {
+  display: block;
+  margin-top: 3px;
+  color: #91a7bd;
+  font-size: 12px;
+}
+
+.exampleTag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 3px 7px;
+  border: 1px solid #214863;
+  border-radius: 999px;
+  background: #11273a;
+  color: #88d1ff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+.wave {
+  display: flex;
+  flex: 0 1 70px;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  height: 48px;
+}
+
+.voiceWave {
+  width: 100%;
+  height: 48px;
+  overflow: visible;
+}
+
+.voiceWave line {
+  stroke: #86d1ff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.callpanel[data-mode='talk'] .voiceWave {
+  filter: drop-shadow(0 0 4px #52baff66);
+}
+
+.agentstate {
+  min-height: 45px;
+  margin: 12px 0 0;
+  padding: 11px 0 0;
+  border-top: 1px solid #22374c;
+  color: #c8d9eb;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+@keyframes incomingPulse {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes phoneWiggle {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+/* Per-step text: every version shares one grid cell; only the current one is visible. */
+.stack {
+  display: grid;
+}
+
+.stack > div {
+  grid-area: 1 / 1;
+}
+
+.stackHidden {
+  visibility: hidden;
+}
+
+/* Customer journeys */
+.storygrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 560px;
+  margin: 34px auto 22px;
+  align-items: start;
+}
+
+.journey {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #263d52;
+  border-radius: 22px;
+  background: #0d1521;
+}
+
+.industry {
+  margin-bottom: 15px;
+  text-align: left;
+}
+
+.industry span {
+  color: #8fb7d4;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+}
+
+.industry h3 {
+  margin: 4px 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.mac {
+  min-width: 0;
+}
+
+.screen {
+  position: relative;
+  height: 380px;
+  overflow: hidden;
+  border: 5px solid #424b57;
+  border-bottom: 12px solid #a6afba;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 16px 40px #0006;
+  color: #202124;
+  text-align: left;
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px;
+  background: #e9edf3;
+  color: #68727e;
+  font-size: 12px;
+}
+
+.traffic {
+  display: flex;
+  gap: 4px;
+}
+
+.traffic i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ed6a5f;
+}
+
+.traffic i:nth-child(2) {
+  background: #f5bf4f;
+}
+
+.traffic i:nth-child(3) {
+  background: #61c454;
+}
+
+.address {
+  flex: 1;
+  padding: 5px;
+  overflow: hidden;
+  border: 1px solid #dce1e8;
+  border-radius: 5px;
+  background: #fff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.screenbody {
+  position: relative;
+  height: calc(100% - 40px);
+  padding: 14px;
+  overflow: hidden;
+  font-size: 16px;
+}
+
+.reveal {
+  animation: screenIn 0.35s ease-out;
+}
+
+@keyframes screenIn {
+  from {
+    opacity: 0.25;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.stand {
+  width: 25%;
+  height: 25px;
+  margin: auto;
+  background: linear-gradient(90deg, #717b88, #c0c7cf, #77828e);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.foot {
+  width: 45%;
+  height: 5px;
+  margin: auto;
+  border-radius: 3px;
+  background: #a5adb8;
+}
+
+.journeyfoot {
+  margin-top: 16px;
+  color: #b3c7dc;
+  font-size: 15px;
+}
+
+/* Screen contents (mock browser pages) */
+.googlelogo {
+  margin: 30px 0 20px;
+  font-size: 54px;
+  font-weight: 600;
+  letter-spacing: -3px;
+  text-align: center;
+}
+
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #ccd2da;
+  border-radius: 30px;
+  background: #fff;
+  box-shadow: 0 2px 7px #0001;
+  font-size: 16px;
+}
+
+.searchbox::before {
+  content: '⌕';
+  color: #70757a;
+  font-size: 20px;
+}
+
+.searchHint {
+  margin-top: 16px;
+  color: #657180;
+  font-size: 11px;
+  text-align: center;
+}
+
+.miniGoogle {
+  color: #4285f4;
+  font-weight: 700;
+}
+
+.searchtabs {
+  padding: 7px 0;
+  border-bottom: 1px solid #e2e5eb;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.result {
+  margin: 6px 0;
+  padding: 10px;
+  border-radius: 6px;
+  color: #174ea6;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.result small {
+  display: block;
+  color: #526071;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.first {
+  border: 1px solid #8cbefb;
+  background: #eff6ff;
+}
+
+.active .first {
+  animation: selectResult 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes selectResult {
+  to {
+    box-shadow: 0 0 0 3px #4285f42b;
+  }
+}
+
+.webnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.webhero {
+  padding: 28px 20px;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #122e46, #245b78);
+  color: #fff;
+}
+
+.journey:nth-child(2) .webhero {
+  background: linear-gradient(125deg, #202d38, #4f6671);
+}
+
+.webhero b {
+  display: block;
+  font-size: clamp(24px, 3vw, 37px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.story .webhero p {
+  margin: 8px 0;
+  color: #e0edf1;
+  font-size: 15px;
+}
+
+.mockbtn {
+  position: relative;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #245da6;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.websection {
+  padding: 12px 0;
+  color: #35475b;
+  font-weight: 600;
+}
+
+.websection small {
+  font-weight: 400;
+}
+
+.formTitle {
+  font-size: 19px;
+}
+
+.fieldlabel {
+  display: block;
+  margin-top: 7px;
+  color: #536071;
+  font-size: 13px;
+}
+
+.mockform {
+  margin: 3px 0;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fafcff;
+  font-size: 16px;
+}
+
+.statuscard {
+  margin-top: 20px;
+  padding: 24px;
+  border: 1px solid #b9ddcb;
+  border-radius: 10px;
+  background: #edf7f3;
+}
+
+.statuscard p {
+  color: #526071;
+  font-size: 15px;
+}
+
+.spamCard {
+  border-color: #f0c4c4;
+  background: #fff2f2;
+}
+
+.big {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.success {
+  color: #147743;
+  font-weight: 700;
+}
+
+.spam {
+  color: #b62938;
+  font-weight: 700;
+}
+
+.browsercursor {
+  position: absolute;
+  right: 24px;
+  bottom: 34px;
+  color: #111827;
+  font-size: 24px;
+  text-shadow: 1px 1px #fff;
+}
+
+.active .browsercursor {
+  animation: cursorclick 1.6s infinite;
+}
+
+@keyframes cursorclick {
+  0%,
+  100% {
+    transform: translate(13px, 12px);
+  }
+  45% {
+    transform: translate(0, 0);
+  }
+  55% {
+    transform: scale(0.8);
+  }
+}
+
+/* Steps and controls */
+.button {
+  padding: 12px 18px;
+  border: 1px solid #2f5675;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #132337, #101b2a);
+  box-shadow: 0 0 20px #00000020;
+  color: #d7efff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.button:hover {
+  background: linear-gradient(180deg, #19304b, #13263a);
+}
+
+.button:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.timeline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.timeline .button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.timeline .on {
+  border-color: #78c9ff;
+  background: #214364;
+  color: #fff;
+}
+
+.storyline {
+  max-width: 850px;
+  min-height: 85px;
+  margin: 22px auto;
+  padding: 18px 24px;
+  border: 1px solid #345575;
+  border-radius: 16px;
+  background: #101d2c;
+  color: #d7eaff;
+  font-size: 23px;
+  line-height: 1.5;
+}
+
+.storyline strong {
+  color: #8ed2ff;
+}
+
+.stagekicker {
+  display: block;
+  margin-bottom: 5px;
+  color: #efcf85;
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.closing {
+  margin-top: 26px;
+  color: #f4d37c;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.note {
+  max-width: 700px;
+  margin: 20px auto;
+  color: #8a9bb0;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (min-width: 601px) {
+  .agent {
+    gap: 16px;
+    padding: 24px 28px;
+  }
+
+  .agent small {
+    font-size: 14px;
+  }
+
+  .callpanel {
+    padding: 16px 18px;
+  }
+
+  .callhead {
+    gap: 14px;
+  }
+
+  .wave {
+    flex-basis: 144px;
+  }
+
+  .crmCol {
+    min-height: 130px;
+  }
+}
+
+@media (min-width: 801px) {
+  .agentperson {
+    grid-template-columns: 94px minmax(0, 1fr);
+  }
+
+  .agentphoto {
+    width: 94px;
+    height: 94px;
+  }
+
+  .storygrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+  }
+
+  .journey {
+    padding: 20px;
+  }
+
+  .screen {
+    height: 390px;
+  }
+
+  .screenbody {
+    padding: 20px;
+  }
+}
+
+@media (min-width: 901px) {
+  .agenttop {
+    grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+  }
+
+  .crmPipeline {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* globals.css forces 0.3s animations at <=768px; the (global, unhashed) id restores the timing. */
+@media (max-width: 768px) {
+  :global(#story) .callring::after {
+    animation-duration: 1.15s !important;
+  }
+
+  :global(#story) .callring svg {
+    animation-duration: 0.55s !important;
+  }
+
+  :global(#story) .first {
+    animation-duration: 1.6s !important;
+  }
+
+  :global(#story) .browsercursor {
+    animation-duration: 1.6s !important;
+  }
+
+  :global(#story) .reveal {
+    animation-duration: 0.35s !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story *,
+  .story *::before,
+  .story *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,128 @@
+/* V11 /seo page shell (prototype seo.html). The demos style themselves (components/seo). */
+
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: #06080d;
+  color: #f4f7fc;
+}
+
+.main {
+  flex: 1;
+  /* The legacy sheet zeroes every main/section top padding and margin with !important. */
+  padding: 0 !important;
+  margin-top: 0 !important;
+  background: radial-gradient(circle at top, #0a1120 0%, #080b12 44%, #06080d 100%);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.wrap {
+  display: grid;
+  place-items: center;
+  padding: 50px 18px !important;
+  /* globals.css gives every section overflow-x: hidden, which makes it a (non-scrolling) scroll
+     container; the funnel's view() timeline would bind to it and never progress. clip still stops
+     horizontal overflow without creating a scroll container. */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.bridge {
+  max-width: 1100px;
+  margin: auto !important;
+  padding: 40px 20px !important;
+  text-align: center;
+}
+
+.bridge h2 {
+  margin: 10px 0;
+  color: #f5f7fa;
+  font-size: clamp(28px, 4vw, 48px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+}
+
+.bridge p {
+  margin: 1em 0;
+  color: #b7c0ca;
+  line-height: 1.6;
+}
+
+.bridgeBtn {
+  display: inline-block;
+  margin: 8px;
+  padding: 14px 22px;
+  border-radius: 10px;
+  background: #7cbde3;
+  color: #07131d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.end {
+  padding: 65px 5% !important;
+  border-top: 1px solid #ffffff18;
+  background: #080d15;
+  color: #f4f7fc;
+  text-align: center;
+}
+
+.end h2 {
+  margin: 0 0 15px;
+  font-size: clamp(26px, 3.7vw, 48px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.035em;
+}
+
+.end p {
+  max-width: 650px;
+  margin: 0 auto 24px;
+  color: #b8c4d0;
+  line-height: 1.5;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 15px 22px;
+  border-radius: 12px;
+  background: #7cbde3;
+  color: #07131d !important;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.secondary {
+  display: inline-block;
+  margin: 18px;
+  color: #9bd0f0;
+  text-decoration: underline;
+}
+
+.bridgeBtn:hover,
+.cta:hover {
+  background: #96cdec;
+}
+
+.bridgeBtn:focus-visible,
+.cta:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+/* globals.css sets overflow-x: hidden on html AND body (plus overflow-y: auto on body), which makes
+   body a scroll container that never scrolls, so the funnel's view() timeline would bind to it and
+   never move. Only on pages with the funnel: clip body instead (no scroll container). html keeps
+   overflow-x: hidden, which still stops sideways scrolling at the viewport. */
+:global(body):has(.wrap) {
+  overflow-x: clip;
+  overflow-y: visible;
+}

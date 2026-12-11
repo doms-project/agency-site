@@ -1,0 +1,631 @@
+/* Lead funnel demo (prototype seo.html), class for class. */
+
+.demo {
+  position: relative;
+  width: min(1280px, 100%);
+}
+
+.header {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #24425f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0c1a2d, #0a1220);
+  box-shadow: 0 0 0 1px #0c1d31 inset, 0 0 26px #3f87c325;
+  color: #9ed6ff;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.header h1 {
+  margin: 16px 0 8px;
+  font-size: clamp(42px, 6vw, 82px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.06em;
+}
+
+.header p {
+  margin: 0;
+  color: #8da0b6;
+  font-size: clamp(14px, 1.8vw, 19px);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.panel {
+  position: relative;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 22px 18px;
+  overflow: hidden;
+  border: 1px solid #214161;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #0c1625 0%, #09111b 100%);
+  box-shadow: 0 0 0 1px #09111a inset, 0 20px 60px #00000035, 0 0 40px #4ca8ff12;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at top, #2b5d9035, transparent 45%);
+  pointer-events: none;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+.sub {
+  margin: 2px 0 18px;
+  color: #8da0b6;
+  font-size: 13px;
+}
+
+.left {
+  order: 2;
+}
+
+.funnelWrap {
+  position: relative;
+  order: 1;
+  padding: 10px 0 0;
+  min-width: 0;
+}
+
+.rightStack {
+  display: grid;
+  order: 3;
+  gap: 12px;
+  width: 100%;
+}
+
+.statCard {
+  margin-top: 12px;
+  padding: 16px 16px 14px;
+  border: 1px solid #20354f;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #101a2b, #0c1421);
+  box-shadow: 0 0 0 1px #0d1624 inset;
+}
+
+.statTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: #dcecff;
+  font-size: 14px;
+}
+
+.statValue {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.statMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: #8da0b6;
+  font-size: 12px;
+}
+
+.tag {
+  padding: 5px 8px;
+  border: 1px solid #225d3e;
+  border-radius: 999px;
+  background: #123523;
+  color: #7df0a8;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tagBlue {
+  border-color: #214863;
+  background: #11273a;
+  color: #88d1ff;
+}
+
+.miniChart {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-top: 12px;
+}
+
+.ringWrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.ring {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  flex: none;
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #d7e9ff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.barset {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  height: 80px;
+  margin-top: 16px;
+}
+
+.barset i {
+  display: block;
+  width: 18px;
+  height: 20%;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #4cb2ff, #1657ff);
+  box-shadow: 0 0 18px #409fff44;
+  transition: height 1.2s ease;
+}
+
+/* Funnel */
+.funnel {
+  position: relative;
+  min-height: 580px;
+}
+
+.beam {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 220px;
+  height: 600px;
+  max-height: 100%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #62cbff00 0%, #62cbff58 40%, #62cbff14 75%, transparent 100%);
+  filter: blur(14px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.glowFloor {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  width: 220px;
+  height: 70px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #4eb9ff55 0%, #3caeff1f 38%, transparent 70%);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.stages {
+  position: relative;
+  z-index: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: var(--w);
+  height: 88px;
+  margin: 0 auto -6px;
+  padding: 0 10%;
+  filter: drop-shadow(0 0 18px #4ab0ff40);
+}
+
+/* Scroll-linked reveal: each stage eases in as it enters the viewport (transform/opacity only).
+   Without support, or with reduced motion, stages are simply shown. */
+@keyframes stageIn {
+  from {
+    opacity: 0.22;
+    transform: translateY(-22px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stage {
+      animation: stageIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+/* IntersectionObserver fallback (Safari, Firefox): the component adds .revealFallback once JS runs. */
+.revealFallback .stage {
+  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+.revealFallback .stage:not(.revealed) {
+  opacity: 0.22;
+  transform: translateY(-22px) scale(0.98);
+}
+
+.shell {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  color: #d8f0ff;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.number {
+  margin-left: auto;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.jobs .label,
+.jobs .number {
+  color: #f4d37c;
+}
+
+.particle {
+  position: absolute;
+  top: 42px;
+  left: 50%;
+  width: 3px;
+  height: 16px;
+  border-radius: 999px;
+  background: #b2e6ff;
+  box-shadow: 0 0 12px #83d1ff, 0 0 22px #47b1ff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Counters: the invisible final value sizes the box; the counting text overlays it, right-aligned. */
+.counter {
+  display: inline-grid;
+}
+
+/* Both spans fill the same cell (sized by the final value), so the counting span's box never moves;
+   only its text changes. */
+.counter > span {
+  grid-area: 1 / 1;
+  text-align: right;
+}
+
+.counterSizer {
+  visibility: hidden;
+}
+
+.statValue.counter {
+  display: grid;
+}
+
+.statValue.counter > span {
+  text-align: left;
+}
+
+.revenue {
+  position: relative;
+  max-width: 420px;
+  margin: 18px auto 0;
+  padding: 16px 16px 18px;
+  overflow: hidden;
+  border: 1px solid #6b5734;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #171109, #0d0c0a);
+  box-shadow: 0 0 26px #f5c15418, inset 0 0 0 1px #21170c;
+  text-align: center;
+}
+
+.revenue::before {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -20%;
+  width: 140%;
+  height: 120%;
+  background: radial-gradient(circle, #ba8d2a2a 0%, transparent 55%);
+  pointer-events: none;
+}
+
+.revenue small {
+  display: block;
+  color: #ceb06c;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.revenue strong {
+  display: block;
+  color: #f4d37c;
+  font-size: clamp(42px, 4.2vw, 64px);
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue span {
+  color: #b9c8d8;
+  font-size: 14px;
+}
+
+/* Example lead feed */
+.feed {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feedItem {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #1d3148;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #101928, #0d1521);
+  opacity: 0.42;
+  transform: translateX(8px);
+  transition: opacity 0.4s ease, transform 0.45s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.feedItem.on {
+  opacity: 1;
+  transform: none;
+  border-color: #356997;
+  box-shadow: 0 0 20px #4aa9ff18;
+}
+
+.avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #3b6587;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #1f3d5f, #122338);
+  color: #cbe9ff;
+  font-size: 18px;
+}
+
+.feedMain b {
+  display: block;
+  font-size: 14px;
+}
+
+.feedMain small,
+.feedTime {
+  display: block;
+  color: #8da0b6;
+  font-size: 12px;
+}
+
+.feedStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7ceda5;
+  font-size: 12px;
+}
+
+.feedStatus i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #3bd574;
+  box-shadow: 0 0 14px #45dd7a;
+}
+
+/* Controls */
+.controls {
+  position: relative;
+  margin-top: 18px;
+  text-align: center;
+}
+
+.button {
+  padding: 12px 18px;
+  border: 1px solid #2f5675;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #132337, #101b2a);
+  box-shadow: 0 0 20px #00000020;
+  color: #d7efff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.button:hover {
+  background: linear-gradient(180deg, #19304b, #13263a);
+}
+
+.button:focus-visible,
+.pauseToggle:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+/* Visually hidden until keyboard focus (like the hero's pause). Absolute, so it never shifts layout. */
+.pauseToggle {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pauseToggle:focus-visible {
+  z-index: 2;
+  width: auto;
+  height: auto;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  overflow: visible;
+  clip-path: none;
+  transform: translateX(-50%);
+  border: 1px solid rgba(124, 189, 227, 0.45);
+  border-radius: 999px;
+  background: #0d1520;
+  color: #f5f7fa;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.note {
+  margin-top: 12px;
+  color: #8a9bb0;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (min-width: 681px) {
+  .header h1 {
+    font-size: clamp(42px, 6vw, 82px);
+  }
+
+  .panel h2 {
+    font-size: 28px;
+  }
+
+  .statValue {
+    font-size: 40px;
+  }
+
+  .stage {
+    height: 98px;
+    padding: 0 12%;
+  }
+
+  .label {
+    font-size: clamp(16px, 1.45vw, 26px);
+  }
+
+  .number {
+    font-size: clamp(22px, 2vw, 34px);
+  }
+}
+
+@media (max-width: 680px) {
+  .header h1 {
+    font-size: 42px;
+  }
+}
+
+@media (min-width: 1101px) {
+  .layout {
+    grid-template-columns: 260px minmax(350px, 1fr) 300px;
+    gap: 24px;
+  }
+
+  .left,
+  .funnelWrap,
+  .rightStack {
+    order: 0;
+  }
+
+  .funnel {
+    min-height: 650px;
+  }
+
+  .panel {
+    max-width: none;
+  }
+}
+
+/* globals.css forces 0.3s animations / 0.2s transitions on most elements at <=768px.
+   The (global, unhashed) id outranks it, restoring the prototype timing. */
+@media (max-width: 768px) {
+  :global(#seo-funnel) .stage {
+    transition-duration: 0.55s, 0.65s !important;
+  }
+
+  :global(#seo-funnel) .barset i {
+    transition-duration: 1.2s !important;
+  }
+
+  :global(#seo-funnel) .feedItem {
+    transition-duration: 0.4s, 0.45s, 0.4s, 0.4s !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo *,
+  .demo *::before,
+  .demo *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
