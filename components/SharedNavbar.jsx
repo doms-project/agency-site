@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
+import V11Logo from '@/components/V11Logo'
 import { usePathname } from 'next/navigation'
 
 // Single source of truth for the site navigation (V11).
@@ -46,16 +46,7 @@ function Brand({ onClick }) {
       aria-label="YO Marketing Co home"
       className="relative block w-[115px] shrink-0 pb-[7px] lg:w-[145px]"
     >
-      {/* V11 logo, cropped to the prototype's 950:550 frame */}
-      <Image
-        src="/images/logo-v11.png"
-        alt="YO Marketing Co"
-        width={950}
-        height={550}
-        sizes="145px"
-        priority
-        className="block h-auto w-full"
-      />
+      <V11Logo responsive priority />
       <span
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[3px] rounded-full"

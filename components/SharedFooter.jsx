@@ -1,5 +1,5 @@
-import Image from 'next/image'
 import Link from 'next/link'
+import V11Logo from '@/components/V11Logo'
 
 // Site footer (V11 links). Based on sections/footerSectionHtml.js.
 const EXPLORE_LINKS = [
@@ -69,7 +69,7 @@ export default function SharedFooter() {
           {/* Brand */}
           <div className="flex flex-col items-center sm:col-span-2 sm:items-start md:col-span-4">
             <Link href="/" aria-label="YO Marketing Co home" className="relative mb-3 inline-block w-[115px] pb-[6px]">
-              <Image src="/images/logo-v11.png" alt="YO Marketing Co" width={950} height={550} sizes="115px" className="block h-auto w-full" />
+              <V11Logo />
               <span
                 aria-hidden="true"
                 className="absolute inset-x-0 bottom-0 h-[3px] rounded-full"
