@@ -11,7 +11,7 @@
 .main {
   flex: 1;
   /* The legacy sheet zeroes every main/section top padding and margin with !important. */
-  padding: 40px 5% 56px !important;
+  padding: 40px 5% !important;
   margin-top: 0 !important;
   background: radial-gradient(ellipse at 20% 20%, #102b415e, transparent 55%),
     radial-gradient(ellipse at 85% 26%, #42321a38, transparent 55%), #06080b;
@@ -107,7 +107,7 @@
 }
 
 .price {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   font-size: clamp(38px, 4.1vw, 58px);
   font-weight: 700;
   line-height: 1.05;
@@ -121,13 +121,6 @@
   letter-spacing: 0;
 }
 
-.adSpendTag {
-  margin: 0 0 12px;
-  color: #e7c36d;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .tagline {
   margin: 0;
   color: #b7c0ca;
@@ -138,7 +131,6 @@
 .features {
   display: grid;
   flex: 1;
-  align-content: start;
   gap: 14px;
   margin: 18px 0;
   padding: 22px 0 8px;
@@ -166,7 +158,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25em;
   margin-top: auto;
   padding: 16px 24px;
   border: 1px solid #7cbde38a;
@@ -220,14 +211,10 @@
   text-align: center;
 }
 
-.fine p {
-  margin: 0;
-}
-
 /* Audit prompt */
 .audit {
   margin: 40px auto 0 !important;
-  padding: 32px 15px 0 !important;
+  padding: 32px 15px !important;
   border-top: 1px solid #ffffff20;
   text-align: center;
 }

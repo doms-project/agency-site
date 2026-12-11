@@ -53,7 +53,6 @@ export default function PricingPage() {
                       <small aria-hidden="true"> {pricing.perMonth.visual}</small>
                       <span className="sr-only"> {pricing.perMonth.spoken}</span>
                     </p>
-                    <p className={styles.adSpendTag}>{pricing.adSpend}</p>
                     <p className={styles.tagline}>{plan.tagline}</p>
                     <ul className={styles.features}>
                       {plan.features.map((feature) => (
@@ -61,9 +60,12 @@ export default function PricingPage() {
                       ))}
                     </ul>
                     <Link href={plan.cta.href} className={styles.button}>
-                      {plan.cta.label}
-                      <span className="sr-only"> with the {plan.name} plan</span>
-                      <span aria-hidden="true"> →</span>
+                      {/* One inline run, so a wrapped label takes the arrow with it (as in the prototype). */}
+                      <span>
+                        {plan.cta.label}
+                        <span className="sr-only"> with the {plan.name} plan</span>
+                        <span aria-hidden="true"> →</span>
+                      </span>
                     </Link>
                   </article>
                 </li>
@@ -72,11 +74,7 @@ export default function PricingPage() {
           </section>
 
           {pricing.onboardingNote && <p className={styles.onboarding}>{pricing.onboardingNote}</p>}
-          <div className={styles.fine}>
-            {pricing.fine.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </div>
+          <p className={styles.fine}>{pricing.fine}</p>
 
           <section className={styles.audit} aria-labelledby="pricing-audit-heading">
             <h2 id="pricing-audit-heading" className={styles.auditHeading}>
@@ -84,7 +82,9 @@ export default function PricingPage() {
             </h2>
             <p className={styles.auditCopy}>{pricing.audit.copy}</p>
             <Link href={pricing.audit.cta.href} className={`${styles.button} ${styles.solid}`}>
-              {pricing.audit.cta.label} <span aria-hidden="true">→</span>
+              <span>
+                {pricing.audit.cta.label} <span aria-hidden="true">→</span>
+              </span>
             </Link>
           </section>
         </div>
