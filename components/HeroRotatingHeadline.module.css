@@ -81,28 +81,48 @@
   top: 0;
 }
 
+/* Wraps the heading so the toggle can sit just under it without taking layout space. */
+.wrap {
+  position: relative;
+  width: 100%;
+}
+
+/* Pause/Play toggle: in the DOM and keyboard-reachable, but visually hidden (V11) until it has
+   keyboard focus. Absolutely positioned, so showing it never moves the content below. */
 .toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  padding: 6px 10px;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 2;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #9aa6b3;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   font: inherit;
-  font-size: 12px;
-  line-height: 1;
   cursor: pointer;
 }
 
-.toggle:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
 .toggle:focus-visible {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  overflow: visible;
+  clip-path: none;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #0d1520;
+  border: 1px solid rgba(124, 189, 227, 0.45);
+  color: #f5f7fa;
+  font-size: 12px;
+  line-height: 1;
   outline: 2px solid #e7c36d;
   outline-offset: 3px;
 }
@@ -113,10 +133,5 @@
   .entering {
     transition: none !important;
     animation: none !important;
-  }
-
-  /* Static word: nothing to pause. Hidden by CSS so it never appears/disappears after hydration. */
-  .toggle {
-    display: none;
   }
 }

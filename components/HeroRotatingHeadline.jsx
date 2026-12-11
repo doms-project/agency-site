@@ -9,8 +9,9 @@ const HOLD_MS = 1150 // pause on each word (V11 prototype timing)
 // "MORE <word>." with the V11 slide transition.
 // - Height is fixed by CSS, so rotating never shifts the layout.
 // - The first word is server-rendered, so text is readable before JS runs.
-// - prefers-reduced-motion: a single static word, no toggle (hidden by CSS from first paint).
-// - Stops while off-screen or in a background tab; a visible Pause/Play toggle stops it on demand.
+// - prefers-reduced-motion: a single static word.
+// - Stops while off-screen or in a background tab. A Pause/Play toggle (visually hidden until
+//   keyboard focus, like V11) stops it on demand.
 export default function HeroRotatingHeadline({ prefix, words, label }) {
   const [index, setIndex] = useState(0)
   const [previous, setPrevious] = useState(null)
@@ -77,7 +78,7 @@ export default function HeroRotatingHeadline({ prefix, words, label }) {
   const animating = previous !== null && !reducedMotion
 
   return (
-    <>
+    <div className={styles.wrap}>
       <h1 ref={headingRef} className={styles.headline}>
         <span className="sr-only">{label}</span>
         <span className={styles.track} aria-hidden="true">
@@ -107,12 +108,13 @@ export default function HeroRotatingHeadline({ prefix, words, label }) {
         className={styles.toggle}
         onClick={() => setPaused((p) => !p)}
         aria-label={paused ? 'Play headline animation' : 'Pause headline animation'}
+        aria-pressed={paused}
       >
         <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
           {paused ? <path d="M2 1l7 4-7 4z" /> : <path d="M2 1h2v8H2zM6 1h2v8H6z" />}
         </svg>
         {paused ? 'Play' : 'Pause'}
       </button>
-    </>
+    </div>
   )
 }

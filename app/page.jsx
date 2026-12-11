@@ -929,7 +929,7 @@ function HeroSection() {
 
         {copy.guaranteeHeadline && (
           <p
-            className="my-[23px] text-[clamp(20px,5.8vw,46px)] font-semibold tracking-[-0.035em] text-[#e7c36d] md:mb-[30px] md:mt-[30px] md:text-[clamp(27px,3.2vw,46px)]"
+            className="my-[23px] text-[clamp(20px,5.8vw,46px)] font-semibold tracking-[-0.035em] text-[#e7c36d] md:mb-[30px] md:mt-[35px] md:text-[clamp(27px,3.2vw,46px)]"
             style={{ textShadow: '0 3px 22px rgba(0,0,0,0.6)', textWrap: 'balance' }}
           >
             {copy.guaranteeHeadline}
