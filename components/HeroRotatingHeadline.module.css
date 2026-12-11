@@ -1,0 +1,122 @@
+/* V11 hero headline: "MORE <rotating word>." */
+
+/* Fixed height + nowrap: word changes never move anything around the heading. */
+.headline {
+  position: relative;
+  width: 100%;
+  height: 1.25em;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  /* Widest line ("MORE APPOINTMENTS.") is ~7.45em wide; 10.5vw keeps it inside the 92% column. */
+  font-size: clamp(22px, 10.5vw, 80px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: #f5f7fa;
+  text-shadow: 0 3px 22px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 1024px) {
+  .headline {
+    font-size: clamp(19px, 5.3vw, 80px);
+  }
+}
+
+/* Centered as a unit, so the prefix glides as the word width changes. */
+.track {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  width: max-content;
+  transform: translateX(-50%);
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #7cbde3;
+  transition: width 340ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.current,
+.previous {
+  display: inline-block;
+}
+
+.previous {
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: slideOut 340ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+.entering {
+  animation: slideIn 340ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-40px); opacity: 0; }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(40px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Off-screen copies used only to measure each word's width. */
+.measure {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  left: -9999px;
+  top: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #9aa6b3;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word,
+  .previous,
+  .entering {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* Static word: nothing to pause. Hidden by CSS so it never appears/disappears after hydration. */
+  .toggle {
+    display: none;
+  }
+}

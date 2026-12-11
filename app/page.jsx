@@ -14,6 +14,8 @@ import { contactSectionHtml } from '@/sections/contactSectionHtml'
 import { pricingSectionHtml } from '@/sections/pricingSectionHtml'
 import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
+import HeroRotatingHeadline from '@/components/HeroRotatingHeadline'
+import * as siteCopy from '@/lib/siteCopy'
 import ErrorBoundary from '@/components/ErrorBoundary'
 // Lazy load heavy components - but preload hero background for faster initial render
 const SuccessStoriesCarousel = lazy(() => import('@/components/SuccessStoriesCarousel'))
@@ -33,11 +35,7 @@ const WebsiteSurveyModal = lazy(() => import('@/components/WebsiteSurveyModal'))
 const WebsiteRevisionModal = lazy(() => import('@/components/WebsiteRevisionModal'))
 const GetStartedModal = lazy(() => import('@/components/GetStartedModal'))
 
-const heroPhrases = [
-  'Expect an extra 15-30+ inbound high quality leads each month',
-  'Rankings, a whole system built for you to grow your business. Our clients add $10K–$100K+/month in revenue.',
-]
-
+// Not rendered since the V11 hero (step 2). Kept for the V11 results/stats strip (step 3).
 const heroStats = [
   { 
     label: 'Longterm Clients', 
@@ -879,35 +877,9 @@ export default function Page() {
   )
 }
 
-function Typewriter() {
-  const [phraseIndex, setPhraseIndex] = useState(0)
-  const [typedText, setTypedText] = useState('')
-  const [isDeleting, setIsDeleting] = useState(false)
-  const currentPhrase = heroPhrases[phraseIndex]
-
-  useEffect(() => {
-    let timer
-    if (!isDeleting && typedText.length < currentPhrase.length) {
-      timer = setTimeout(() => {
-        setTypedText(currentPhrase.slice(0, typedText.length + 1))
-      }, 80)
-    } else if (!isDeleting && typedText.length === currentPhrase.length) {
-      timer = setTimeout(() => setIsDeleting(true), 1800)
-    } else if (isDeleting && typedText.length > 0) {
-      timer = setTimeout(() => {
-        setTypedText(currentPhrase.slice(0, typedText.length - 1))
-      }, 45)
-    } else if (isDeleting && typedText.length === 0) {
-      setIsDeleting(false)
-      setPhraseIndex((prev) => (prev + 1) % heroPhrases.length)
-    }
-    return () => clearTimeout(timer)
-  }, [typedText, isDeleting, currentPhrase])
-
-  return typedText
-}
-
-function HeroSection({ onOpenMobileNav, isMobileNavOpen = false }) {
+function HeroSection() {
+  const copy = siteCopy.hero
+  const heroBenefits = copy.benefits.filter(Boolean)
   const [isMobile, setIsMobile] = useState(false)
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
   // Animation options now include 'serviceHero' (lighter, like Website Design page)
@@ -969,146 +941,121 @@ function HeroSection({ onOpenMobileNav, isMobileNavOpen = false }) {
         {heroAnimation === 'prism' && <PrismHeroBackground />}
         {heroAnimation === 'cssGlow' && <CSSGlowBackground variant="default" animated={!(prefersReducedMotion || isMobile)} />}
       </Suspense>
-      <section className="hero relative z-10 w-full flex flex-col justify-center items-center pb-16 mb-0 overflow-visible lg:pt-20">
-        <div className="max-w-5xl mx-auto w-full px-1 sm:px-2 md:px-3 flex flex-col items-center justify-center text-center">
-          <div
-            className="flex items-center justify-center w-full mb-6 md:mb-7 mt-2 sm:mt-1 md:mt-0 lg:mt-0"
+      <div className="relative z-10 mx-auto flex w-[min(1320px,92%)] flex-col items-center pb-7 pt-4 text-center text-[#f5f7fa] lg:pt-2">
+        {copy.eyebrow && (
+          <p
+            className="mb-[30px] text-[clamp(13px,1.45vw,20px)] font-semibold uppercase tracking-[0.035em] text-[#7cbde3] md:mb-[45px]"
+            style={{ textShadow: '0 3px 22px rgba(0,0,0,0.6)' }}
           >
-            <div className="flex items-center gap-1 md:gap-2 bg-white/10 px-2 py-0.5 md:px-3 md:py-1 rounded-full border-2 border-white/30 shadow-md shadow-white/5 backdrop-blur-sm ring-1 ring-white/10 scale-90 md:scale-100">
-              <Image
-                src="/images/orig.png"
-                alt="GoHighLevel"
-                width={44}
-                height={44}
-                className="h-8 sm:h-9 md:h-11 w-auto object-contain -mt-2.5 md:-mt-3 -mb-1 drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)] hover:drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)] hover:-translate-y-0.5 transition-all duration-300"
-                priority
-              />
-              <div className="h-3 md:h-5 w-[1px] bg-gradient-to-b from-transparent via-white/40 to-transparent" />
-              <span className="text-[#7BB9E8] font-medium text-[9px] md:text-xs tracking-widest uppercase" style={{ textShadow: '0 0 4px rgba(123, 185, 232, 0.2)' }}>
-                GoHighLevel Plus Partner
-              </span>
-            </div>
-          </div>
-          <h1 className="w-full max-w-6xl lg:max-w-7xl xl:max-w-screen-xl font-extrabold text-white leading-none tracking-tight mb-2 md:mb-7 lg:-mt-2 xl:-mt-4 relative text-center overflow-visible" style={{
-            fontFamily: 'DM Sans, sans-serif'
-          }}>
-            {/* Glow orb behind text */}
-            <span
-              className="absolute -z-10 left-1/2 -translate-x-1/2 top-1/4 h-72 w-72 sm:h-96 sm:w-96 bg-[#7BB9E8]/30 blur-[100px] rounded-full"
-              aria-hidden="true"
-            />
-            {/* Line 1 — BIG: More Calls. More Deals. */}
-            <span
-              className="block uppercase w-full text-center text-white"
-              style={{
-                fontSize: 'clamp(38px, 9.5vw, 118px)',
-                lineHeight: '1',
-                letterSpacing: '-0.02em',
-                textShadow: '0 4px 24px rgba(0,0,0,0.55), 0 2px 10px rgba(0,0,0,0.35)',
-              }}
-            >
-              More Calls. More Deals.
-            </span>
-            {/* Line 2 — Smaller but bold: Guaranteed — Or You Don't Pay. */}
-            <span
-              className="block w-full text-center mt-2 md:mt-3"
-              style={{
-                fontSize: 'clamp(20px, 5vw, 62px)',
-                lineHeight: '1.1',
-                letterSpacing: '-0.01em',
-                fontWeight: 700,
-                background: 'linear-gradient(90deg, #C9A84C 0%, #F0CF6E 40%, #C9A84C 80%, #D4A940 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-                textShadow: 'none',
-                filter: 'drop-shadow(0 2px 12px rgba(201,168,76,0.45))',
-              }}
-            >
-              Guaranteed — Or You Don&apos;t Pay.
-            </span>
-          </h1>
-          <div className="mb-3 md:mb-8 h-[3.5rem] md:h-[4rem] flex items-center justify-center">
-            <span className="text-lg md:text-xl lg:text-2xl text-white/90 font-light max-w-4xl leading-relaxed break-words line-clamp-4 sm:line-clamp-none" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-              <Typewriter />
-              <span className="typewriter-cursor text-[#7BB9E8] animate-pulse">|</span>
-            </span>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 md:gap-6 mb-6 md:mb-8 text-center w-full max-w-2xl justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                const element = document.getElementById('services')
-                if (element) {
-                  const offset = 80
-                  const elementPosition = element.getBoundingClientRect().top + window.pageYOffset
-                  const offsetPosition = elementPosition - offset
-                  window.scrollTo({ top: offsetPosition, behavior: 'smooth' })
-                }
-              }}
-              className="group relative px-8 py-4 md:px-12 md:py-5 bg-gradient-to-r from-[#7BB9E8] via-[#6ba8d8] to-[#5fa6d6] text-white font-semibold text-base md:text-lg lg:text-xl rounded-xl border border-[#7BB9E8]/30 shadow-lg shadow-[#7BB9E8]/20 hover:shadow-xl hover:shadow-[#7BB9E8]/30 hover:scale-105 active:scale-95 transition-all duration-300 w-full sm:w-auto text-center overflow-hidden touch-manipulation"
-            >
-              <span className="relative z-10">Talk to an Expert</span>
-              <div className="absolute inset-0 bg-gradient-to-r from-[#9BC5E8] via-[#7BB9E8] to-[#6ba8d8] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const element = document.getElementById('portfolio') || document.getElementById('success-stories')
-                if (element) {
-                  const offset = 80
-                  const elementPosition = element.getBoundingClientRect().top + window.pageYOffset
-                  const offsetPosition = elementPosition - offset
-                  window.scrollTo({ top: offsetPosition, behavior: 'smooth' })
-                }
-              }}
-              className="group relative px-8 py-4 md:px-12 md:py-5 bg-white/5 backdrop-blur-md border-2 border-white/30 text-white font-semibold text-base md:text-lg lg:text-xl rounded-xl hover:bg-white/10 hover:border-[#7BB9E8]/50 hover:text-[#7BB9E8] transition-all duration-300 hover:scale-105 active:scale-95 w-full sm:w-auto text-center shadow-lg hover:shadow-xl hover:shadow-[#7BB9E8]/10 touch-manipulation"
-            >
-              <span className="relative z-10">View Our Work</span>
-            </button>
-          </div>
-          {/* Guarantee Badge */}
-          <div className="flex items-center justify-center mt-3 mb-2">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-[#C9A84C]/30 bg-[#C9A84C]/5 backdrop-blur-sm shadow-sm shadow-[#C9A84C]/10">
-              {/* Shield icon */}
-              <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-              <p className="text-[11px] md:text-xs text-white/70 font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                Qualify and we don&apos;t deliver?{' '}
-                <span className="text-[#C9A84C] font-semibold">You don&apos;t pay.</span>{' '}
-                <Link
-                  href="/refund-policy"
-                  className="underline underline-offset-2 text-white/50 hover:text-[#C9A84C] transition-colors duration-200"
-                >
-                  See terms.
-                </Link>
-              </p>
-            </div>
-          </div>
-          {/* Stats - Horizontal Layout */}
+            {copy.eyebrow}
+          </p>
+        )}
 
-          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-6 lg:gap-8 mt-4 mb-6 md:mb-8 pb-4 md:pb-6">
-            {heroStats.map((stat, index) => (
-              <div key={stat.label} className="flex items-center gap-2 md:gap-3">
-                {index > 0 && (
-                  <div className="h-4 md:h-8 w-px bg-white/20" />
-                )}
-                <div className="flex items-center gap-1.5 md:gap-2.5">
-                  <div className="text-[#7BB9E8] opacity-80 scale-75 md:scale-100">
-                    {stat.icon}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-sm md:text-lg lg:text-xl font-bold text-[#7BB9E8] leading-none">{stat.value}</span>
-                    <span className="text-white/60 text-[8px] md:text-[10px] font-medium uppercase tracking-wide">{stat.label}</span>
-                  </div>
+        <HeroRotatingHeadline prefix={copy.headlinePrefix} words={copy.rotatingWords} label={copy.headlineLabel} />
+
+        {copy.guaranteeHeadline && (
+          <p
+            className="my-[23px] text-[clamp(20px,5.8vw,46px)] font-semibold tracking-[-0.035em] text-[#e7c36d] md:mb-[30px] md:mt-[30px] md:text-[clamp(27px,3.2vw,46px)]"
+            style={{ textShadow: '0 3px 22px rgba(0,0,0,0.6)', textWrap: 'balance' }}
+          >
+            {copy.guaranteeHeadline}
+          </p>
+        )}
+
+        {copy.guaranteeScope && (
+          <p className="-mt-2 mb-[18px] max-w-[780px] text-xs leading-normal text-[#e6d4a9] md:-mt-4 md:mb-[22px] md:text-sm">
+            {copy.guaranteeScope.text}{' '}
+            <span className="font-semibold text-[#e7c36d]">{copy.guaranteeScope.emphasis}</span>{' '}
+            <Link href={copy.guaranteeScope.href} className="underline underline-offset-2 hover:text-white">
+              {copy.guaranteeScope.linkLabel}
+            </Link>
+          </p>
+        )}
+
+        {copy.summary && (
+          <p
+            className="mx-auto mb-6 max-w-[1000px] text-[clamp(18px,2vw,27px)] font-medium leading-normal text-[#e5eaf0] md:mb-8"
+            style={{ textShadow: '0 2px 18px #000', textWrap: 'balance' }}
+          >
+            {copy.summary}
+          </p>
+        )}
+
+        {copy.cta && (
+          <Link
+            href={copy.cta.href}
+            className="inline-flex max-w-full items-center justify-center gap-3 rounded-[14px] bg-[#7cbde3] px-5 py-[18px] text-center text-[clamp(15px,1.6vw,22px)] font-bold uppercase tracking-[-0.2px] text-[#07131d] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e7c36d] md:px-8 md:py-5"
+          >
+            {copy.cta.label}
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+
+        {copy.auditValue && (
+          <p className="mb-2.5 mt-[13px] text-[15px] font-semibold text-[#e7c36d]">{copy.auditValue}</p>
+        )}
+
+        {copy.auditIncludes?.length > 0 && (
+          <ul aria-label="Audit includes" className={`${copy.auditValue ? '' : 'mt-4'} flex flex-wrap justify-center gap-x-[14px] gap-y-2 text-xs text-[#e0e6ed] md:gap-x-[23px] md:text-[13px]`}>
+            {copy.auditIncludes.map((item) => (
+              <li key={item} className="flex items-center">
+                <span aria-hidden="true" className="mr-[7px] font-bold text-[#7cbde3]">✓</span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {copy.partnerBadge && (
+          <div className="mt-6 flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1 backdrop-blur-sm">
+            <Image
+              src="/images/orig.png"
+              alt={copy.partnerBadge.imageAlt}
+              width={28}
+              height={28}
+              className="h-7 w-auto object-contain"
+            />
+            <span className="h-4 w-px bg-white/30" aria-hidden="true" />
+            <span className="text-[10px] font-medium uppercase tracking-widest text-[#7cbde3] md:text-xs">
+              {copy.partnerBadge.label}
+            </span>
+          </div>
+        )}
+
+        {heroBenefits.length > 0 && (
+          <section
+            aria-label="Service benefits"
+            className={`mt-[25px] grid w-full grid-cols-1 gap-3 border-t border-white/20 pb-3 pt-6 md:mt-[38px] md:gap-0 ${heroBenefits.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}
+          >
+            {heroBenefits.map((benefit, i) => (
+              <div
+                key={benefit.title}
+                className={`flex items-center justify-center gap-[9px] px-2 py-2 md:gap-4 md:px-4 ${i > 0 ? 'border-t border-white/[0.07] pt-[17px] md:border-l md:border-t-0 md:border-white/20 md:pt-2' : ''}`}
+              >
+                <BenefitIcon name={benefit.icon} />
+                <div className="min-w-[190px] text-left">
+                  <strong className="block text-[clamp(17px,1.75vw,26px)] font-semibold uppercase text-[#7cbde3]">{benefit.title}</strong>
+                  <small
+                    className="mt-1.5 block text-[clamp(14px,1.2vw,17px)] font-semibold uppercase tracking-[0.025em] text-white"
+                    style={{ textShadow: '0 0 9px rgba(255,255,255,.28)' }}
+                  >
+                    {benefit.subtitle}
+                  </small>
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
+          </section>
+        )}
+
+        {copy.benefitsTerms && heroBenefits.length > 0 && (
+          <p className="mb-2 mt-2.5 text-xs leading-normal text-[#aab3bf]">
+            {copy.benefitsTerms.text}{' '}
+            <Link href={copy.benefitsTerms.href} className="underline underline-offset-2 hover:text-white">
+              {copy.benefitsTerms.linkLabel}
+            </Link>
+          </p>
+        )}
+      </div>
     </section>
   )
 }
@@ -1173,6 +1120,46 @@ function RawHtml({ html, onInjected }) {
       />
     </>
   )
+}
+
+// Neutral line icons for the hero benefit strip (no third-party logos).
+function BenefitIcon({ name }) {
+  const common = {
+    className: 'h-[30px] w-[30px] shrink-0 text-[#e7c36d] md:h-[35px] md:w-[35px]',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.6,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  }
+  if (name === 'search') {
+    return (
+      <svg {...common}>
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.5 15.5L21 21" />
+        <path d="M8 10.5l1.8 1.8L13.2 9" />
+      </svg>
+    )
+  }
+  if (name === 'calendar') {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+        <path d="M3.5 9.5h17M8 3v4M16 3v4" />
+        <path d="M9 15l2 2 4-4" />
+      </svg>
+    )
+  }
+  if (name === 'phone') {
+    return (
+      <svg {...common}>
+        <path d="M5 4h3.5l1.5 4.5-2 1.3a11 11 0 006.2 6.2l1.3-2L20 15.5V19a1.5 1.5 0 01-1.6 1.5A16.5 16.5 0 013.5 5.6 1.5 1.5 0 015 4z" />
+      </svg>
+    )
+  }
+  return null
 }
 
 function HeroSectionSkeleton({ onOpenMobileNav, isMobileNavOpen = false }) {
