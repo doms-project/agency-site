@@ -923,7 +923,7 @@ function HeroSection() {
         {heroAnimation === 'particles' && <ParticleNetworkBackground colorScheme={particleColor} />}
         {heroAnimation === 'ringParticles' && <RingParticlesBackground colorScheme={particleColor} />}
         {heroAnimation === 'serviceHero' && <ServiceHeroBackground colorPalette={heroColorPalette} />}
-        {heroAnimation === 'prism' && <PrismHeroBackground />}
+        {heroAnimation === 'prism' && <PrismHeroBackground suspendWhenOffscreen />}
         {heroAnimation === 'cssGlow' && <CSSGlowBackground variant="default" animated={!(prefersReducedMotion || isMobile)} />}
       </Suspense>
       <div className="relative z-10 mx-auto flex w-[min(1320px,92%)] flex-col items-center pb-7 pt-4 text-center text-[#f5f7fa] lg:pt-2">

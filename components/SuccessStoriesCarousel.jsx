@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { caseStudies } from '@/lib/siteCopy'
+import { cardImageSizes } from './successStoriesImageSizes'
 
 // Card data with glassmorphism design - Real Estate Business
 const portfolioCards = [
@@ -388,29 +390,45 @@ const portfolioCards = [
 // Duplicate cards for seamless infinite loop - reduced for performance
 const duplicatedCards = [...portfolioCards, ...portfolioCards]
 
+const LOOP_MS_DESKTOP = 100000 // same speeds as before
+const LOOP_MS_MOBILE = 70000
+const STEP_MS = 450
+
+// The desktop 3D tilt, by distance from the container centre (d: -1 left edge, 0 centre, 1 right edge).
+function tiltAt(d) {
+  const a = Math.abs(d)
+  return {
+    transform: `perspective(1000px) rotateY(${-d * 10}deg) translateY(${10 - a * 10}px) scale(${1.03 - a * 0.06})`,
+    opacity: Math.max(0.8, 1 - a * 0.2),
+  }
+}
+
+// Keyframes for one card over one loop. Its centre moves linearly from x0 to x0 - loop, and every tilt
+// value is linear in d between d = 1, 0 and -1, so keyframes there make the interpolation exact.
+function tiltKeyframes(x0, centre, half, loop) {
+  const offsets = new Set([0, 1])
+  for (const k of [1, 0, -1]) {
+    const f = (x0 - centre - k * half) / loop
+    if (f > 0 && f < 1) offsets.add(f)
+  }
+  return [...offsets]
+    .sort((a, b) => a - b)
+    .map((f) => ({ offset: f, ...tiltAt((x0 - loop * f - centre) / half) }))
+}
+
+// Card widths per breakpoint (w-[240px] sm:w-[280px] md:w-[320px] lg:w-[400px]).
+const CARD_SIZES = '(min-width: 1024px) 400px, (min-width: 768px) 320px, (min-width: 640px) 280px, 240px'
+const dims = (src) => cardImageSizes[src] || [800, 800]
+
 export default function SuccessStoriesCarousel() {
   const containerRef = useRef(null)
   const carouselRef = useRef(null)
   const cardsRef = useRef([])
-  const animationRef = useRef(null)
-  const rafRef = useRef(null)
-  const perspectiveTickerRef = useRef(null)
+  const controllerRef = useRef(null)
   const [isMobile, setIsMobile] = useState(false)
-  // Prev / Pause / Next controls. pausedRef mirrors `paused` for the imperative animation code below.
+  // The visitor's Pause/Play choice. Starts paused with reduced motion (Play still works).
   const [paused, setPaused] = useState(false)
   const pausedRef = useRef(false)
-  const reducedMotionRef = useRef(false)
-  const swipeStateRef = useRef({
-    isDragging: false,
-    startX: 0,
-    startY: 0,
-    currentX: 0,
-    startTime: 0,
-    velocity: 0,
-    animationPaused: false,
-    isSwipe: false, // Track if this is a swipe gesture
-    rafId: null, // RAF ID for smooth updates
-  })
 
   // Use fewer card duplicates on mobile for better performance
   // Keep 2 sets for smooth infinite loop
@@ -436,420 +454,197 @@ export default function SuccessStoriesCarousel() {
     }
   }, [])
 
-  // Reduced motion: start paused (the controls still step through the cards).
   useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    reducedMotionRef.current = media.matches
-    if (media.matches) setPaused(true)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPaused(true)
   }, [])
 
   useEffect(() => {
     pausedRef.current = paused
-    if (carouselRef.current) carouselRef.current.style.animationPlayState = paused ? 'paused' : 'running'
+    controllerRef.current?.apply()
   }, [paused])
 
+  // Auto-scroll, 3D tilt, pausing and stepping, all on one Web Animations timeline:
+  // - the track moves with a single translate3d animation (compositor thread, no per-frame JS);
+  // - on desktop each card's tilt is its own animation over the same loop, with keyframes computed once
+  //   from the card's position, so the look matches the old per-frame tilt without reading layout;
+  // - every control (pause sources, Prev/Next, swipe) acts on that shared timeline.
   useEffect(() => {
-    if (!containerRef.current || !carouselRef.current) return
-
     const container = containerRef.current
-    const carousel = carouselRef.current
-    const cards = cardsRef.current.filter(Boolean)
-    // Capture ref value for cleanup to avoid React warning
-    const currentRaf = rafRef.current
+    const track = carouselRef.current
+    if (!container || !track || !track.animate) return
 
-    if (cards.length === 0) return
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const hold = { offscreen: false, hover: false, focus: false, dragging: false, stepping: false }
+    let anims = []
+    let loop = 1 // px the track moves per loop (one set of cards)
+    let duration = 1
+    let stepRaf = 0
 
-    // Detect mobile device once for performance optimizations
-    const isMobileDevice = window.innerWidth < 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    const time = () => anims[0]?.currentTime ?? 0
+    const seek = (t) => {
+      const wrapped = ((t % duration) + duration) % duration // whole loops look identical
+      anims.forEach((a) => {
+        a.currentTime = wrapped
+      })
+    }
+    // One source of truth for pausing.
+    const apply = () => {
+      const pause = pausedRef.current || hold.offscreen || hold.hover || hold.focus || hold.dragging || hold.stepping
+      anims.forEach((a) => (pause ? a.pause() : a.play()))
+    }
 
-    // Store cleanup function for GSAP resources
-    let gsapCleanup = null
-
-    // Dynamically import GSAP with error handling
-    import('gsap').then(({ gsap }) => {
-      // Disable 3D perspective for better performance - use simple 2D scrolling
-      // 3D effects removed to eliminate lag
-
-      // Get carousel dimensions for infinite loop
-      const cardWidth = cards[0]?.offsetWidth || 320
-      const gap = 12 // gap-3 = 12px
-      const cardTotalWidth = cardWidth + gap
-      const halfWidth = (cards.length * cardTotalWidth) / 2
-
-      // Set initial position via CSS for better performance
-      carousel.style.transform = 'translateX(0)'
-
-      // Create infinite scrolling animation (right to left)
-      // Enable CSS animation on both desktop and mobile; slower on mobile
-      carousel.style.setProperty('--scroll-distance', `-${halfWidth}px`)
-      const animationDuration = isMobileDevice ? 70 : 100
-      carousel.style.animation = `portfolio-scroll-mobile ${animationDuration}s linear infinite`
-      carousel.style.animationDuration = `${animationDuration}s`
-      carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
-      carousel.style.willChange = 'transform'
-
-      // Force slow animation on mobile with inline style
-      if (isMobileDevice) {
-        carousel.setAttribute('data-mobile-carousel', 'true')
-      }
-
-      // Add swipe functionality for manual control on mobile
-      if (isMobileDevice && carousel) {
-        const swipeState = swipeStateRef.current
-
-        const handleTouchStart = (e) => {
-          swipeState.isDragging = true
-          swipeState.startX = e.touches[0].clientX
-          swipeState.startY = e.touches[0].clientY
-          swipeState.currentX = e.touches[0].clientX
-          swipeState.startTime = Date.now()
-          swipeState.isSwipe = false // Reset swipe flag
-          // Pause auto animation immediately for swipe and remember it
-          swipeState.prevAnimation = carousel.style.animation
-          carousel.style.animationPlayState = 'paused'
-          swipeState.animationPaused = true
-          carousel.style.transition = ''
-          carousel.style.willChange = 'transform'
-
-          // Get current transform position
-          const transform = window.getComputedStyle(carousel).transform
-          if (transform !== 'none') {
-            const matrix = new DOMMatrix(transform)
-            swipeState.currentTranslateX = matrix.m41
-          } else {
-            swipeState.currentTranslateX = 0
-          }
-        }
-
-        const handleTouchMove = (e) => {
-          if (!swipeState.isDragging) return
-
-          const currentX = e.touches[0].clientX
-          const currentY = e.touches[0].clientY
-          const deltaX = Math.abs(currentX - swipeState.startX)
-          const deltaY = Math.abs(currentY - swipeState.startY)
-
-          // Determine if this is a swipe gesture (more horizontal than vertical movement)
-          // and if movement exceeds threshold (10px)
-          if (!swipeState.isSwipe && (deltaX > 8 || deltaY > 8)) {
-            swipeState.isSwipe = deltaX > deltaY // Horizontal movement = swipe
-
-            if (swipeState.isSwipe) {
-              // Pause auto-scroll animation only when confirmed swipe
-              carousel.style.animationPlayState = 'paused'
-              carousel.style.animation = 'none'
-              swipeState.animationPaused = true
-              carousel.style.willChange = 'transform'
-            }
-          }
-
-          // Only update carousel position if this is confirmed as a swipe
-          if (swipeState.isSwipe) {
-            const delta = currentX - swipeState.startX
-            const newTranslateX = (swipeState.currentTranslateX || 0) + delta
-
-            // Use requestAnimationFrame for smooth updates
-            if (!swipeState.rafId) {
-              swipeState.rafId = requestAnimationFrame(() => {
-                carousel.style.transform = `translate3d(${newTranslateX}px, 0, 0)`
-                swipeState.rafId = null
-              })
-            }
-
-            e.preventDefault() // Prevent scrolling when swiping
-          }
-
-          swipeState.currentX = currentX
-        }
-
-        const handleTouchEnd = (e) => {
-          if (!swipeState.isDragging) return
-
-          // Cancel any pending RAF
-          if (swipeState.rafId) {
-            cancelAnimationFrame(swipeState.rafId)
-            swipeState.rafId = null
-          }
-
-          const wasSwiping = swipeState.isSwipe
-          swipeState.isDragging = false
-          swipeState.isSwipe = false
-
-          const resumeAnimation = () => {
-            const animationDuration = isMobileDevice ? 70 : 100
-            const currentTransform = window.getComputedStyle(carousel).transform
-            let currentTranslateX = 0
-            if (currentTransform !== 'none') {
-              const matrix = new DOMMatrix(currentTransform)
-              currentTranslateX = matrix.m41
-            }
-            const effectiveWidth = halfWidth || 1
-            const progress = (Math.abs(currentTranslateX) % effectiveWidth) / effectiveWidth
-            carousel.style.transition = ''
-            // Keep current transform; just set animation with proper offset
-            carousel.style.animation = `portfolio-scroll-mobile ${animationDuration}s linear infinite`
-            carousel.style.animationDuration = `${animationDuration}s`
-            carousel.style.animationDelay = `-${progress * animationDuration}s`
-            carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
-            swipeState.animationPaused = false
-          }
-
-          // Only apply momentum if this was a swipe gesture
-          if (wasSwiping) {
-            // Stop any transition and resume animation from current position (no momentum to reduce jitter)
-            carousel.style.transition = ''
-            carousel.style.willChange = 'auto'
-            resumeAnimation()
-          } else {
-            // If not swiping, just resume animation immediately
-            if (swipeState.animationPaused) {
-              resumeAnimation()
-              carousel.style.willChange = 'auto'
-            }
-          }
-        }
-
-        // Optimize touch event listeners for smooth performance
-        carousel.addEventListener('touchstart', handleTouchStart, { passive: true })
-        carousel.addEventListener('touchmove', handleTouchMove, { passive: false }) // passive: false to allow preventDefault
-        carousel.addEventListener('touchend', handleTouchEnd, { passive: true })
-        carousel.addEventListener('touchcancel', handleTouchEnd, { passive: true })
-
-        // Ensure GPU acceleration
-        carousel.style.transform = carousel.style.transform || 'translateZ(0)'
-        carousel.style.WebkitTransform = carousel.style.WebkitTransform || 'translateZ(0)'
-
-        carousel._swipeTouchStart = handleTouchStart
-        carousel._swipeTouchMove = handleTouchMove
-        carousel._swipeTouchEnd = handleTouchEnd
-      }
-
-      // OPTIMIZED: Add automatic 3D perspective tilt with throttling
-      let perspectiveLastUpdate = 0
-      const perspectiveThrottle = isMobileDevice ? 100 : 50 // Update less frequently on mobile
-
-      const update3DPerspective = (forceUpdate = false) => {
-        if (isMobileDevice) return // skip 3D updates on mobile to avoid flicker
-        const now = Date.now()
-        if (!forceUpdate && now - perspectiveLastUpdate < perspectiveThrottle) return
-        perspectiveLastUpdate = now
-
-        if (!container) return
-
-        const containerRect = container.getBoundingClientRect()
-        const containerCenter = containerRect.left + containerRect.width / 2
-
-        cards.forEach((card) => {
+    const build = () => {
+      const keep = anims.length ? time() / duration : 0
+      anims.forEach((a) => a.cancel())
+      anims = []
+      const items = [...track.children]
+      const half = items.length / 2
+      if (!half) return
+      loop = items[half].offsetLeft - items[0].offsetLeft
+      if (!(loop > 0)) return
+      const mobile = window.innerWidth < 768 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      duration = mobile ? LOOP_MS_MOBILE : LOOP_MS_DESKTOP
+      const timing = { duration, iterations: Infinity, easing: 'linear' }
+      anims.push(track.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-loop}px,0,0)` }], timing))
+      if (!mobile) {
+        // Distance from the container centre, in half-widths: -1 left edge, 0 centre, 1 right edge.
+        const box = container.getBoundingClientRect()
+        const trackLeft = track.getBoundingClientRect().left - box.left
+        const centre = box.width / 2
+        items.forEach((item, i) => {
+          const card = cardsRef.current[i]
           if (!card) return
-
-          const cardRect = card.getBoundingClientRect()
-          const cardCenter = cardRect.left + cardRect.width / 2
-
-          // Calculate distance from center (-1 to 1, where 0 is center)
-          const distanceFromCenter = (cardCenter - containerCenter) / (containerRect.width / 2)
-
-          // OPTIMIZED: Reduced rotation effect (was 15, now 10)
-          const maxRotation = isMobileDevice ? 8 : 10
-          const rotateY = -distanceFromCenter * maxRotation
-
-          // OPTIMIZED: Reduced lift effect (was 15, now 10)
-          const maxLift = isMobileDevice ? 6 : 10
-          const liftY = -Math.abs(distanceFromCenter) * maxLift + maxLift
-
-          // OPTIMIZED: Reduced scale effect
-          const maxScale = 1.03
-          const minScale = 0.97
-          const scale = maxScale - Math.abs(distanceFromCenter) * (maxScale - minScale)
-
-          // OPTIMIZED: Less opacity variation
-          const opacity = 1 - Math.abs(distanceFromCenter) * 0.2
-
-          // Apply transforms - use CSS transition for smoothing
-          card.style.transform = `perspective(1000px) rotateY(${rotateY}deg) translateY(${liftY}px) scale(${scale})`
-          card.style.opacity = Math.max(0.8, opacity)
+          const x0 = trackLeft + item.offsetLeft + item.offsetWidth / 2
+          anims.push(card.animate(tiltKeyframes(x0, centre, box.width / 2, loop), timing))
         })
       }
+      seek(keep * duration)
+      apply()
+    }
 
-      // OPTIMIZED: Update 3D perspective with visibility check
-      let isCarouselVisible = true
-      const startPerspectiveUpdates = () => {
-        const updateLoop = () => {
-          if (isCarouselVisible) {
-            update3DPerspective()
-          }
-          perspectiveTickerRef.current = requestAnimationFrame(updateLoop)
-        }
-        updateLoop()
+    const step = (dir) => {
+      if (hold.stepping || !anims.length) return // ignore clicks during a step
+      const items = track.children
+      const stride = items[1].offsetLeft - items[0].offsetLeft
+      const delta = dir * (stride / loop) * duration
+      pausedRef.current = true
+      setPaused(true) // stepping pauses auto-scroll, like V11
+      const from = time()
+      if (reducedMotion) {
+        seek(from + delta)
+        apply()
+        return
       }
-
-      if (!isMobileDevice) {
-        startPerspectiveUpdates()
-      }
-
-      // Removed touch tilt - only using automatic carousel 3D perspective
-
-      // Pause animation when not visible (IntersectionObserver) - especially important for mobile
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            // OPTIMIZED: Also pause perspective updates when not visible
-            isCarouselVisible = entry.isIntersecting
-
-            if (entry.isIntersecting) {
-              // Resume when visible, unless the visitor paused it
-              if (carousel) {
-                carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
-              }
-            } else if (carousel) {
-              // Pause when not visible to save resources
-              carousel.style.animationPlayState = 'paused'
-            }
-          })
-        },
-        { threshold: 0.1 }
-      )
-
-      if (container) {
-        observer.observe(container)
-      }
-
-      // Store cleanup function for GSAP resources
-      gsapCleanup = () => {
-        observer.disconnect()
-        if (container && !isMobileDevice) {
-          // Clean up tilt observer if it exists
-          const tiltObserver = container._tiltObserver
-          if (tiltObserver) {
-            tiltObserver.disconnect()
-          }
+      hold.stepping = true
+      apply()
+      const t0 = performance.now()
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / STEP_MS)
+        seek(from + delta * (1 - Math.pow(1 - p, 3)))
+        if (p < 1) {
+          stepRaf = requestAnimationFrame(tick)
+        } else {
+          hold.stepping = false
+          apply()
         }
-        if (animationRef.current) {
-          animationRef.current.kill()
-          animationRef.current = null
-        }
-        if (rafRef.current) {
-          cancelAnimationFrame(rafRef.current)
-        }
-        if (carousel && isMobileDevice) {
-          // Clean up CSS animation on mobile
-          carousel.style.animation = ''
-          carousel.style.willChange = ''
-        }
-        // Clean up swipe handlers on carousel
-        if (carousel) {
-          if (carousel._swipeTouchStart) {
-            carousel.removeEventListener('touchstart', carousel._swipeTouchStart)
-          }
-          if (carousel._swipeTouchMove) {
-            carousel.removeEventListener('touchmove', carousel._swipeTouchMove)
-          }
-          if (carousel._swipeTouchEnd) {
-            carousel.removeEventListener('touchend', carousel._swipeTouchEnd)
-          }
-        }
-
-        // Clean up hover handlers and animations
-        cards.forEach((card) => {
-          if (card) {
-            // Remove hover event listeners
-            if (card._hoverEnter) {
-              card.removeEventListener('mouseenter', card._hoverEnter)
-            }
-            if (card._hoverLeave) {
-              card.removeEventListener('mouseleave', card._hoverLeave)
-            }
-            // Touch tilt removed - using automatic 3D perspective only
-            // Kill GSAP animations
-            gsap.killTweensOf(card)
-            // Kill hover timelines on card images
-            const cardImages = card.querySelectorAll('img')
-            if (cardImages) {
-              cardImages.forEach((img) => gsap.killTweensOf(img))
-            }
-          }
-        })
-
-        // Clean up button hover handlers
-        const hoverTargets = container?.querySelectorAll('[data-gsap-hover-target="true"]')
-        hoverTargets?.forEach((target) => {
-          if (target._gsapHoverEnter) {
-            target.removeEventListener('mouseenter', target._gsapHoverEnter)
-          }
-          if (target._gsapHoverLeave) {
-            target.removeEventListener('mouseleave', target._gsapHoverLeave)
-          }
-          gsap.killTweensOf(target)
-        })
       }
-    }).catch((error) => {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to load GSAP for SuccessStoriesCarousel:', error)
-      }
-      // Fallback: Use CSS animations only on mobile, disable 3D effects on desktop
-      if (isMobileDevice && carousel) {
-        const cardWidth = cards[0]?.offsetWidth || 320
-        const gap = 12
-        const cardTotalWidth = cardWidth + gap
-        const mobileHalfWidth = (cards.length * cardTotalWidth) / 2
-        carousel.style.setProperty('--scroll-distance', `-${mobileHalfWidth}px`)
-        // Much slower animation for better viewing on mobile
-        carousel.style.animation = `portfolio-scroll-mobile ${70}s linear infinite`
-        carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
-      }
-    })
+      stepRaf = requestAnimationFrame(tick)
+    }
 
-    // Cleanup function for useEffect
+    controllerRef.current = { apply, step }
+    build()
+
+    // Offscreen.
+    const io = new IntersectionObserver(
+      (entries) => {
+        hold.offscreen = !entries[entries.length - 1].isIntersecting
+        apply()
+      },
+      { threshold: 0.1 }
+    )
+    io.observe(container)
+
+    // Hover (mouse only, so a tap can't leave it stuck) and keyboard focus.
+    const onPointerEnter = (e) => {
+      if (e.pointerType !== 'mouse') return
+      hold.hover = true
+      apply()
+    }
+    const onPointerLeave = () => {
+      if (!hold.hover) return
+      hold.hover = false
+      apply()
+    }
+    const onFocusIn = (e) => {
+      hold.focus = e.target.matches?.(':focus-visible') ?? false
+      apply()
+    }
+    const onFocusOut = (e) => {
+      if (container.contains(e.relatedTarget)) return
+      hold.focus = false
+      apply()
+    }
+
+    // Swipe: seek the same timeline (no second transform on the track).
+    let drag = null
+    const onTouchStart = (e) => {
+      const t = e.touches[0]
+      drag = { x: t.clientX, y: t.clientY, time: time(), swipe: null }
+      hold.dragging = true
+      apply()
+    }
+    const onTouchMove = (e) => {
+      if (!drag) return
+      const t = e.touches[0]
+      const dx = t.clientX - drag.x
+      const dy = t.clientY - drag.y
+      if (drag.swipe === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) drag.swipe = Math.abs(dx) > Math.abs(dy)
+      if (!drag.swipe) return
+      e.preventDefault() // horizontal swipe: don't scroll the page
+      seek(drag.time - (dx / loop) * duration)
+    }
+    const onTouchEnd = () => {
+      drag = null
+      hold.dragging = false
+      apply()
+    }
+
+    let resizeTimer
+    const onResize = () => {
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(build, 200) // card widths change at breakpoints
+    }
+
+    container.addEventListener('pointerenter', onPointerEnter)
+    container.addEventListener('pointerleave', onPointerLeave)
+    container.addEventListener('focusin', onFocusIn)
+    container.addEventListener('focusout', onFocusOut)
+    track.addEventListener('touchstart', onTouchStart, { passive: true })
+    track.addEventListener('touchmove', onTouchMove, { passive: false })
+    track.addEventListener('touchend', onTouchEnd, { passive: true })
+    track.addEventListener('touchcancel', onTouchEnd, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+
     return () => {
-      // Cancel perspective animation loop
-      if (perspectiveTickerRef.current) {
-        cancelAnimationFrame(perspectiveTickerRef.current)
-        perspectiveTickerRef.current = null
-      }
-
-      // Call GSAP cleanup if it was set
-      if (gsapCleanup) {
-        gsapCleanup()
-      }
-      // Also clean up non-GSAP resources
-      if (currentRaf) {
-        cancelAnimationFrame(currentRaf)
-      }
-      if (carousel && isMobileDevice) {
-        carousel.style.animation = ''
-        carousel.style.willChange = ''
-      }
+      cancelAnimationFrame(stepRaf)
+      clearTimeout(resizeTimer)
+      io.disconnect()
+      container.removeEventListener('pointerenter', onPointerEnter)
+      container.removeEventListener('pointerleave', onPointerLeave)
+      container.removeEventListener('focusin', onFocusIn)
+      container.removeEventListener('focusout', onFocusOut)
+      track.removeEventListener('touchstart', onTouchStart)
+      track.removeEventListener('touchmove', onTouchMove)
+      track.removeEventListener('touchend', onTouchEnd)
+      track.removeEventListener('touchcancel', onTouchEnd)
+      window.removeEventListener('resize', onResize)
+      anims.forEach((a) => a.cancel())
+      controllerRef.current = null
     }
   }, [])
 
-  // Move the carousel by one card (dir: -1 previous, 1 next). Stepping pauses auto-scroll, like V11.
-  const stepCards = (dir) => {
-    const carousel = carouselRef.current
-    const anim = carousel?.getAnimations?.().find((a) => a.animationName === 'portfolio-scroll-mobile')
-    const firstCard = carousel?.firstElementChild
-    if (!anim || !firstCard) return
-    pausedRef.current = true
-    carousel.style.animationPlayState = 'paused'
-    setPaused(true)
-
-    const duration = anim.effect.getComputedTiming().duration
-    const distance = Math.abs(parseFloat(carousel.style.getPropertyValue('--scroll-distance'))) || 1
-    const delta = dir * ((firstCard.offsetWidth + 12) / distance) * duration // 12px = gap-3
-    let from = anim.currentTime ?? 0
-    // Stay in the active phase: shifting by whole loops looks identical.
-    if (from + delta < 0) from += Math.ceil(-(from + delta) / duration) * duration
-
-    if (reducedMotionRef.current) {
-      anim.currentTime = from + delta
-      return
-    }
-    const t0 = performance.now()
-    const tick = (now) => {
-      const t = Math.min(1, (now - t0) / 450)
-      anim.currentTime = from + delta * (1 - Math.pow(1 - t, 3))
-      if (t < 1) requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }
+  // Prev / Next: move the shared timeline by one card.
+  const stepCards = (dir) => controllerRef.current?.step(dir)
 
   const controlClass =
     'min-w-[64px] rounded-[7px] border border-white/15 bg-[#101d28] px-3 py-1.5 text-sm text-[#b9dbef] transition-colors hover:border-[#7cbde3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7c36d]'
@@ -908,15 +703,16 @@ export default function SuccessStoriesCarousel() {
                     }}
                     className="card-content relative rounded-3xl overflow-hidden cursor-pointer group"
                     style={{
-                      willChange: 'transform',
-                      transformStyle: isMobile ? 'flat' : 'preserve-3d',
+                      // will-change only on the track; the desktop tilt runs as a compositor animation.
+                      willChange: 'auto',
+                      transformStyle: 'flat',
                       backfaceVisibility: 'hidden',
                       WebkitBackfaceVisibility: 'hidden',
                       boxShadow: isMobile ? '0 6px 12px rgba(0, 0, 0, 0.35)' : '0 10px 20px 5px rgba(0, 0, 0, 0.4)',
                       touchAction: 'pan-x pan-y',
                       transform: 'translate3d(0,0,0)',
                       WebkitTransform: 'translate3d(0,0,0)',
-                      transition: isMobile ? 'transform 0.08s ease-out' : 'transform 0.15s ease-out, opacity 0.15s ease-out',
+                      transition: 'box-shadow 0.2s ease-out',
                     }}
                   >
                     {/* Background Layer - Image or Solid Color */}
@@ -931,35 +727,28 @@ export default function SuccessStoriesCarousel() {
                             }}
                           />
                           {/* Image positioned at bottom center */}
-                          <img
+                          <Image
                             alt={card.title}
                             className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-auto h-[60%] sm:h-[65%] md:h-[70%] object-contain opacity-80 group-hover:opacity-90 transition-opacity duration-700 ease-out"
                             src={card.backgroundImage}
-                            loading="lazy"
-                            decoding="async"
-                            fetchPriority={index < 3 ? 'high' : 'low'}
+                            width={dims(card.backgroundImage)[0]}
+                            height={dims(card.backgroundImage)[1]}
+                            sizes={CARD_SIZES}
                             style={{
-                              willChange: 'auto',
-                              transform: 'translateZ(0) translateX(-50%)',
-                              contentVisibility: 'auto',
+                              transform: 'translateX(-50%)',
                               filter: `brightness(${card.design?.brightness || 0.6}) contrast(${card.design?.contrast || 0.9})`,
                             }}
                           />
                         </>
                       ) : card.backgroundImage ? (
                         <>
-                          <img
+                          <Image
                             alt={card.title}
                             className="w-full h-full object-cover"
                             src={card.backgroundImage}
-                            loading="lazy"
-                            decoding="async"
-                            fetchPriority={index < 3 ? 'high' : 'low'}
+                            fill
+                            sizes={CARD_SIZES}
                             style={{
-                              transform: 'translateZ(0)',
-                              transformStyle: 'preserve-3d',
-                              backfaceVisibility: 'hidden',
-                              contentVisibility: 'auto',
                               filter: `brightness(${card.design?.brightness || 1.2}) contrast(${card.design?.contrast || 1.3})`,
                             }}
                           />
@@ -987,28 +776,28 @@ export default function SuccessStoriesCarousel() {
                       {/* Badge seal - top right corner */}
                       {card.badge && (
                         <div className="absolute top-2 right-2 sm:top-3 sm:right-3 md:top-4 md:right-4 z-50 pointer-events-none select-none">
-                          <img
+                          <Image
                             src={card.badge}
                             alt={card.badge.includes('tripled') ? 'Business Tripled' : 'Business Doubled'}
                             width={200}
                             height={200}
-                            loading="lazy"
-                            decoding="async"
+                            sizes="76px"
                             className="w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] md:w-[68px] md:h-[68px] lg:w-[76px] lg:h-[76px] object-contain"
                             style={{
                               imageRendering: '-webkit-optimize-contrast',
                               filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))',
-                              transform: 'translateZ(0)',
-                              willChange: 'transform',
                             }}
                           />
                         </div>
                       )}
                       {/* Top Section - Logo */}
                       <div className={`flex flex-col ${card.design?.logoPosition === 'top-left' ? 'items-start' : 'items-center'} justify-start ${card.design?.logoPadding || 'pt-2 sm:pt-2 md:pt-3'}`}>
-                        <img
+                        <Image
                           alt={`${card.title} Logo`}
                           src={card.logo}
+                          width={dims(card.logo)[0]}
+                          height={dims(card.logo)[1]}
+                          sizes={CARD_SIZES}
                           className={`${card.design?.logoSize || 'h-32 sm:h-40 md:h-48 lg:h-56'} w-auto object-contain`}
                         />
                       </div>
