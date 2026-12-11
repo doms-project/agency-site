@@ -14,6 +14,8 @@ export const metadata = {
     title: pricing.meta.title,
     description: pricing.meta.description,
     url: pricing.meta.canonical,
+    // A page-level openGraph replaces the layout's, so repeat the image (resolves via metadataBase).
+    images: [{ url: '/images/logo-hq.png', width: 1620, height: 1620, alt: 'Yo Marketing Logo' }],
   },
   // Preview branch: keep out of search until V11 goes live.
   robots: { index: false, follow: false },

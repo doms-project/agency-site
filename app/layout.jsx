@@ -15,7 +15,12 @@ const dmSans = DM_Sans({
   adjustFontFallback: true,
 })
 
+// The only site domain. Relative URLs below (canonical, OpenGraph, images) resolve against it;
+// './' resolves per route, so each page gets its own canonical unless it sets one.
+const SITE_URL = 'https://www.yomarketingco.com'
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Yo Marketing | Digital Marketing & Web Design',
   description: 'Yo Marketing helps businesses grow online with expert website design, SEO services, Google Business Profile optimization, and lead generation.',
   author: 'Yo Marketing',
@@ -26,18 +31,18 @@ export const metadata = {
   robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
   category: 'Business Services',
   alternates: {
-    canonical: 'https://youngstownmarketing.com',
+    canonical: './',
   },
   openGraph: {
     title: 'Yo Marketing | Digital Marketing & Web Design',
     description:
       'Expert website design, SEO services, Google Business Profile optimization, and lead generation for businesses.',
-    url: 'https://youngstownmarketing.com',
+    url: './',
     siteName: 'Yo Marketing',
     locale: 'en_US',
     images: [
       {
-        url: 'https://youngstownmarketing.com/images/logo-hq.png',
+        url: '/images/logo-hq.png',
         width: 1620,
         height: 1620,
         alt: 'Yo Marketing Logo',
@@ -47,12 +52,10 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    site: '@youngstownmarketing',
-    creator: '@youngstownmarketing',
     title: 'Yo Marketing | Digital Marketing & Web Design',
     description:
       'Expert website design, SEO services, Google Business Profile optimization, and lead generation for businesses.',
-    images: ['https://youngstownmarketing.com/images/logo-hq.png'],
+    images: ['/images/logo-hq.png'],
   },
   icons: {
     icon: [
@@ -100,7 +103,7 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `{"@context":"https://schema.org","@type":"Organization","name":"Yo Marketing","url":"https://youngstownmarketing.com","logo":"https://youngstownmarketing.com/images/logo-hq.png","description":"Yo Marketing helps businesses grow online with expert website design, SEO services, Google Business Profile optimization, and lead generation.","foundingDate":"2023","founder":{"@type":"Person","name":"Dom"},"address":{"@type":"PostalAddress","addressCountry":"US"},"contactPoint":{"@type":"ContactPoint","contactType":"Customer Service","telephone":"+1-330-557-9354","email":"Yomarketingco@gmail.com","url":"https://youngstownmarketing.com"},"sameAs":["https://www.instagram.com/dbcooper5"],"serviceType":["Website Design","SEO Services","Google Business Profile Optimization","Lead Generation","Digital Marketing"]}`,
+            __html: `{"@context":"https://schema.org","@type":"Organization","@id":"https://www.yomarketingco.com/#organization","name":"Yo Marketing","url":"https://www.yomarketingco.com","logo":"https://www.yomarketingco.com/images/logo-hq.png","description":"Yo Marketing helps businesses grow online with expert website design, SEO services, Google Business Profile optimization, and lead generation.","foundingDate":"2023","founder":{"@type":"Person","name":"Dom"},"address":{"@type":"PostalAddress","addressCountry":"US"},"contactPoint":{"@type":"ContactPoint","contactType":"Customer Service","telephone":"+1-330-557-9354","email":"Yomarketingco@gmail.com","url":"https://www.yomarketingco.com"},"sameAs":["https://www.instagram.com/dbcooper5"],"serviceType":["Website Design","SEO Services","Google Business Profile Optimization","Lead Generation","Digital Marketing"]}`,
           }}
         />
         {/* Logo tilt is handled in page.jsx - removed duplicate handler to prevent conflicts */}

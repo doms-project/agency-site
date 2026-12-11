@@ -14,10 +14,6 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'www.youngstownmarketing.com',
-      },
-      {
-        protocol: 'https',
         hostname: 'cdn.shopify.com',
       },
     ],
