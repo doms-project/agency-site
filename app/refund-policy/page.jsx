@@ -1,13 +1,9 @@
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 
 export const metadata = {
   title: 'Performance Guarantee & Refund Policy | YoMarketingCo',
   description: 'YoMarketingCo Performance Guarantee Terms & Conditions — Learn how our "Guaranteed or You Don\'t Pay" offer works, eligibility requirements, and refund policy.',
-}
-
-function RawHtml({ html }) {
-  return <div dangerouslySetInnerHTML={{ __html: html }} />
 }
 
 export default function RefundPolicyPage() {
@@ -259,7 +255,7 @@ export default function RefundPolicyPage() {
         </div>
       </section>
 
-      <RawHtml html={footerSectionHtml} />
+      <SharedFooter />
     </div>
   )
 }

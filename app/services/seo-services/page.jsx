@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 import ServiceHeroBackground from '@/components/ServiceHeroBackground'
 import WebsiteSurveyModal from '@/components/WebsiteSurveyModal'
 import SEOServicesModal from '@/components/SEOServicesModal'
@@ -209,7 +209,7 @@ export default function SEOServicesPage() {
         </div>
       </section>
 
-      <footer dangerouslySetInnerHTML={{ __html: footerSectionHtml }} />
+      <SharedFooter />
       
       <WebsiteSurveyModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <SEOServicesModal isOpen={isSEOModalOpen} onClose={() => setIsSEOModalOpen(false)} />

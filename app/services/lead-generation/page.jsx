@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 import ServiceHeroBackground from '@/components/ServiceHeroBackground'
 import LeadGenerationModal from '@/components/LeadGenerationModal'
 
@@ -216,7 +216,7 @@ export default function LeadGenerationPage() {
         </div>
       </section>
 
-      <footer dangerouslySetInnerHTML={{ __html: footerSectionHtml }} />
+      <SharedFooter />
       
       <LeadGenerationModal isOpen={isLGModalOpen} onClose={() => setIsLGModalOpen(false)} />
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 import ServiceHeroBackground from '@/components/ServiceHeroBackground'
 import WebsiteSurveyModal from '@/components/WebsiteSurveyModal'
 
@@ -236,7 +236,7 @@ export default function WebsiteDesignPage() {
         </div>
       </section>
 
-      <footer dangerouslySetInnerHTML={{ __html: footerSectionHtml }} />
+      <SharedFooter />
       
       <WebsiteSurveyModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>

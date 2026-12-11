@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 import ServiceHeroBackground from '@/components/ServiceHeroBackground'
 import GoogleBusinessProfileModal from '@/components/GoogleBusinessProfileModal'
 
@@ -255,7 +255,7 @@ export default function GoogleBusinessProfilePage() {
         </div>
       </section>
 
-      <footer dangerouslySetInnerHTML={{ __html: footerSectionHtml }} />
+      <SharedFooter />
       
       <GoogleBusinessProfileModal isOpen={isGBPModalOpen} onClose={() => setIsGBPModalOpen(false)} />
     </div>

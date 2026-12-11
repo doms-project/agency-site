@@ -1,5 +1,5 @@
 import SharedNavbar from '@/components/SharedNavbar'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedFooter from '@/components/SharedFooter'
 
 export const metadata = {
   title: 'Privacy Policy | Yo Marketing Company',
@@ -198,7 +198,7 @@ export default function PrivacyPolicyPage() {
         </div>
       </section>
 
-      <div dangerouslySetInnerHTML={{ __html: footerSectionHtml }} />
+      <SharedFooter />
     </div>
   )
 }
