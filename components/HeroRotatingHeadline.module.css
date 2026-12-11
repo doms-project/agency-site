@@ -8,8 +8,8 @@
   margin: 0;
   overflow: hidden;
   white-space: nowrap;
-  /* Widest line ("MORE APPOINTMENTS.") is ~7.45em wide; 10.5vw keeps it inside the 92% column. */
-  font-size: clamp(22px, 10.5vw, 80px);
+  /* Widest line ("MORE APPOINTMENTS.") is ~10.65em wide; 8.4vw keeps it inside the 92% column down to 320px. */
+  font-size: clamp(22px, 8.4vw, 80px);
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.035em;
