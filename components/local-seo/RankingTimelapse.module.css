@@ -344,13 +344,14 @@ p.sub {
 }
 
 .footer button {
-  padding: 10px 15px;
+  padding: 8px 14px;
   border: 1px solid #41536b;
   border-radius: 10px;
   background: #203249;
   color: #fff;
   cursor: pointer;
   font: inherit;
+  font-size: 14px;
 }
 
 .footer button:hover {
@@ -362,8 +363,9 @@ p.sub {
   outline-offset: 3px;
 }
 
-.invisible {
-  visibility: hidden;
+/* Small single control; fixed width so Pause / Play / Replay never shifts the row. */
+.control {
+  min-width: 84px;
 }
 
 @media (min-width: 761px) {

@@ -84,11 +84,13 @@ export default function RankingTimelapse({ note }) {
   const [started, setStarted] = useState(false)
   const [done, setDone] = useState(false)
   const [paused, setPaused] = useState(false)
+  // Replay pressed by the visitor: plays even with reduced motion (it was asked for).
+  const [userPlay, setUserPlay] = useState(false)
 
   const reduced = useReducedMotion()
   const onScreen = useOnScreen(rootRef)
   const pageVisible = usePageVisible()
-  const active = onScreen && pageVisible && !paused && !reduced && !done
+  const active = onScreen && pageVisible && !paused && (!reduced || userPlay) && !done
 
   // Write a frame to the DOM, touching only what changed since the last one.
   const apply = useCallback((f) => {
@@ -197,6 +199,7 @@ export default function RankingTimelapse({ note }) {
     apply(ZERO)
     setStarted(true)
     setPaused(false)
+    setUserPlay(true)
     setDone(false)
   }
 
@@ -370,15 +373,18 @@ export default function RankingTimelapse({ note }) {
 
       <div className={styles.footer}>
         <small>{note}</small>
-        {/* Visible controls, as in the prototype. Hidden (keeping their space) with reduced motion. */}
-        <div className={reduced ? styles.invisible : undefined}>
-          <button type="button" onClick={() => (done ? replay() : setPaused((p) => !p))} aria-pressed={done ? undefined : paused}>
-            {done || paused ? 'Play' : 'Pause'}
-          </button>{' '}
-          <button type="button" onClick={replay}>
-            Replay
-          </button>
-        </div>
+        {/* One control: Pause while playing (Play when paused, aria-pressed), Replay once it reaches
+            day 90. With reduced motion it starts at day 90, so only Replay shows. It stays the same
+            element throughout, so keyboard focus is kept when its label changes. */}
+        <button
+          type="button"
+          className={styles.control}
+          onClick={() => (done ? replay() : setPaused((p) => !p))}
+          aria-pressed={done ? undefined : paused}
+          aria-label={`${done ? 'Replay' : paused ? 'Play' : 'Pause'} the 90-day time lapse`}
+        >
+          {done ? 'Replay' : paused ? 'Play' : 'Pause'}
+        </button>
       </div>
     </div>
   )
