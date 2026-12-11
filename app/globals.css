@@ -46,6 +46,14 @@ html {
   scroll-behavior: smooth;
   /* Optimize scrolling performance */
   -webkit-overflow-scrolling: touch;
+  /* Keep anchor targets (/#work, /#services...) clear of the sticky SharedNavbar (80px / 96px) */
+  scroll-padding-top: 88px;
+}
+
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 104px;
+  }
 }
 
 /* Mobile Optimization - Prevent Horizontal Scroll */

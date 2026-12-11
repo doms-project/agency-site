@@ -40,3 +40,6 @@ next-env.d.ts
 git-push-changes.ps1
 *.ps1
 
+# claude
+.claude/
+

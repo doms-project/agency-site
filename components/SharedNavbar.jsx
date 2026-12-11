@@ -1,421 +1,248 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
-const mobileNavLinks = [
+// Single source of truth for the site navigation (V11).
+export const NAV_LINKS = [
   { label: 'Home', href: '/' },
-  { label: 'Services', href: '/#services' },
-  { label: 'Pricing', href: '/#pricing' },
-  // { label: 'About us', href: '/#about' },
-  { label: 'Testimonials', href: '/#testimonials' },
-  { label: 'Contact us', href: '/#contact' },
+  { label: 'SEO & Lead Generation', href: '/seo' },
+  { label: 'Local SEO', href: '/local-seo' },
+  { label: 'Pricing', href: '/pricing' },
+  { label: 'Results', href: '/#work' },
+  { label: 'Contact', href: '/audit' },
 ]
 
-function NavTextLink({ href, label }) {
-  const handleClick = (e) => {
-    if (href.startsWith('#')) {
-      e.preventDefault();
-      const targetId = href.replace('#', '');
-      const element = document.getElementById(targetId);
-      if (element) {
-        const offset = 80;
-        const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-        const offsetPosition = elementPosition - offset;
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
-      }
-    }
-  };
+export const NAV_CTA = { label: 'Get a free audit →', href: '/audit' }
 
+// V11 palette
+const BLUE = '#7cbde3'
+const GOLD_UNDERLINE = 'linear-gradient(90deg, #b58a3a, #f0d489, #b58a3a)'
+
+function isActive(pathname, href) {
+  if (href.includes('#')) return false
+  if (href === '/') return pathname === '/'
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+// For "/#id" links while already on "/", scroll in place instead of navigating.
+function scrollToHash(href, pathname) {
+  const [path, hash] = href.split('#')
+  if (!hash || (path || '/') !== pathname) return false
+  const el = document.getElementById(hash)
+  if (!el) return false
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  window.history.pushState(null, '', `#${hash}`)
+  return true
+}
+
+function Brand({ onClick }) {
   return (
-    <a
-      href={href}
-      onClick={handleClick}
-      className="group relative px-4 py-2 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 cursor-pointer rounded-lg hover:bg-white/5"
-      style={{ fontFamily: 'DM Sans, sans-serif' }}
+    <Link
+      href="/"
+      onClick={onClick}
+      aria-label="YO Marketing Co home"
+      className="relative block w-[115px] shrink-0 pb-[7px] lg:w-[145px]"
     >
-      <span className="relative z-10">{label}</span>
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-[#7BB9E8] via-[#6ba8d8] to-[#5fa6d6] group-hover:w-3/4 transition-all duration-500 rounded-full" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#7BB9E8]/0 via-[#7BB9E8]/10 to-[#7BB9E8]/0 opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500 rounded-lg -z-10" />
-    </a>
+      {/* V11 logo, cropped to the prototype's 950:550 frame */}
+      <Image
+        src="/images/logo-v11.png"
+        alt="YO Marketing Co"
+        width={950}
+        height={550}
+        sizes="145px"
+        priority
+        className="block h-auto w-full"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[3px] rounded-full"
+        style={{ background: GOLD_UNDERLINE }}
+      />
+    </Link>
   )
 }
 
 export default function SharedNavbar() {
-  const [navSolid, setNavSolid] = useState(false)
-  const [isMobileNavOpen, setMobileNavOpen] = useState(false)
-  const navRef = useRef(null)
-  const navInitialTopRef = useRef(0)
+  const pathname = usePathname() || '/'
+  const [isOpen, setIsOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+  const drawerRef = useRef(null)
 
+  const close = useCallback(() => setIsOpen(false), [])
+
+  // Close the drawer on route change.
   useEffect(() => {
-    if (navRef.current && typeof window !== 'undefined') {
-      const nav = navRef.current
-      const mobileNav = document.querySelector('.lg\\:hidden.w-full.z-50')
-      
-      const setSticky = () => {
-        // Desktop navbar
-        nav.style.setProperty('position', 'sticky', 'important')
-        nav.style.setProperty('top', '0', 'important')
-        nav.style.setProperty('z-index', '9999', 'important')
-        nav.style.setProperty('left', '0', 'important')
-        nav.style.setProperty('right', '0', 'important')
-        nav.style.setProperty('width', '100%', 'important')
-        
-        // Mobile navbar
-        if (mobileNav) {
-          mobileNav.style.setProperty('position', 'sticky', 'important')
-          mobileNav.style.setProperty('top', '0', 'important')
-          mobileNav.style.setProperty('z-index', '9999', 'important')
-        }
-      }
-      
-      setSticky()
-      const timeoutId = setTimeout(setSticky, 100)
-      const timeoutId2 = setTimeout(setSticky, 300)
-      
-      const handleResize = () => {
-        setSticky()
-      }
-      window.addEventListener('resize', handleResize, { passive: true })
-      
-      return () => {
-        clearTimeout(timeoutId)
-        clearTimeout(timeoutId2)
-        window.removeEventListener('resize', handleResize)
+    setIsOpen(false)
+  }, [pathname])
+
+  // Drawer open: lock scroll, focus first link, close on Escape.
+  useEffect(() => {
+    if (!isOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    drawerRef.current?.querySelector('a, button')?.focus()
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false)
+        menuButtonRef.current?.focus()
       }
     }
-  }, [])
-
-  // Memoize scroll handler for better performance
-  const handleScroll = useCallback(() => {
-    const scrollY = window.scrollY || window.pageYOffset
-    setNavSolid(scrollY > 50)
-  }, [])
-
-  useEffect(() => {
-    let ticking = false
-    let lastScrollY = 0
-    
-    const throttledScroll = () => {
-      const scrollY = window.scrollY || window.pageYOffset
-      
-      // Throttle scroll updates - only update if scroll changed significantly
-      if (Math.abs(scrollY - lastScrollY) < 30 && ticking) {
-        return
-      }
-      
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          handleScroll()
-          lastScrollY = scrollY
-          ticking = false
-        })
-        ticking = true
-      }
-    }
-
-    window.addEventListener('scroll', throttledScroll, { passive: true })
-    return () => window.removeEventListener('scroll', throttledScroll)
-  }, [handleScroll])
-
-  useEffect(() => {
-    if (isMobileNavOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
+    document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
     }
-  }, [isMobileNavOpen])
+  }, [isOpen])
+
+  const handleLinkClick = (href) => (e) => {
+    if (scrollToHash(href, pathname)) e.preventDefault()
+    setIsOpen(false)
+  }
 
   return (
     <>
-      <nav
-        ref={navRef}
-        className={`hidden lg:block w-full z-[9999] sticky top-0 transition-all duration-300 ease-out ${
-          navSolid 
-            ? 'nav-scrolled-modern' 
-            : 'nav-transparent'
-        }`}
-        style={{ 
-          position: 'sticky', 
-          top: '0px', 
-          zIndex: 9999, 
-          left: '0', 
-          right: '0', 
-          width: '100%',
-          backdropFilter: 'blur(20px) saturate(150%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(150%)'
-        }}
-        suppressHydrationWarning
+      {/* Fixed, not sticky: globals.css sets overflow-x on <body>, which breaks position: sticky.
+          The spacer reserves the header's height in the page flow. */}
+      <div aria-hidden="true" className="h-[80px] shrink-0 lg:h-[96px]" />
+      <header
+        className="fixed inset-x-0 top-0 z-[9000] w-full border-b border-white/[0.13] bg-[#07090e] text-[#f5f7fa]"
+        style={{ fontFamily: 'var(--font-dm-sans), DM Sans, Arial, sans-serif' }}
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 relative">
-          {/* Glassmorphism overlay effect */}
-          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] via-transparent to-transparent pointer-events-none" />
-          <div className="flex items-center justify-center h-20 relative z-10">
+        <div className="mx-auto flex h-[80px] max-w-[1440px] items-center justify-between gap-6 px-5 lg:h-[96px] lg:px-[max(4vw,20px)]">
+          <Brand />
+
+          {/* Desktop links */}
+          <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center gap-[clamp(12px,1.6vw,26px)] lg:flex">
+            {NAV_LINKS.map((link) => {
+              const active = isActive(pathname, link.href)
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={handleLinkClick(link.href)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`whitespace-nowrap text-[13px] font-semibold uppercase tracking-[0.02em] transition-colors duration-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7cbde3] ${
+                    active ? 'text-[#7cbde3]' : 'text-[#c3ccd6]'
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="flex items-center gap-3">
             <Link
-              aria-label="Yo Marketing Home"
-              className="absolute left-6 lg:left-8 flex items-center group z-10"
-              href="/"
+              href={NAV_CTA.href}
+              className="hidden items-center justify-center whitespace-nowrap rounded-full px-[22px] py-[15px] text-[14px] font-bold uppercase text-[#07131d] transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:inline-flex"
+              style={{ background: BLUE }}
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-[#7BB9E8]/20 to-transparent rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10" />
-            <img 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={64}
-              height={64}
-              className="logo tilt-logo h-16 w-auto group-hover:scale-105 transition-all duration-300 drop-shadow-lg" 
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
+              {NAV_CTA.label}
             </Link>
 
-            <div className="flex items-center justify-center space-x-1">
-              <NavTextLink href="/" label="Home" />
-              <div className="group relative">
-                <NavTextLink href="/#services" label="Services" />
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-56 bg-[#0a0a0a]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
-                  <div className="py-2">
-                    <Link href="/services/website-design" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      Website Design & Build
-                    </Link>
-                    <Link href="/services/google-business-profile" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      Google Business Profile
-                    </Link>
-                    <Link href="/services/seo-services" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      SEO Services
-                    </Link>
-                    <Link href="/services/lead-generation" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      Lead Generation & Ads
-                    </Link>
-                  </div>
-                </div>
-              </div>
-              <NavTextLink href="/#pricing" label="Pricing" />
-              {/* <NavTextLink href="/#about" label="About us" /> */}
-              <NavTextLink href="/#testimonials" label="Testimonials" />
-              <NavTextLink href="/#contact" label="Contact us" />
-            </div>
+            {/* Mobile menu button */}
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setIsOpen((v) => !v)}
+              aria-expanded={isOpen}
+              aria-controls="site-mobile-drawer"
+              aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white/90 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cbde3] lg:hidden"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
+                {isOpen ? (
+                  <>
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </>
+                ) : (
+                  <>
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <line x1="3" y1="12" x2="21" y2="12" />
+                    <line x1="3" y1="18" x2="21" y2="18" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
 
-            <div className="absolute right-6 lg:right-8 flex items-center">
+      {/* Mobile drawer */}
+      {isOpen && (
+        <div className="lg:hidden">
+          <div
+            className="fixed inset-0 z-[9500] bg-black/60 backdrop-blur-sm"
+            onClick={close}
+            aria-hidden="true"
+          />
+          <div
+            id="site-mobile-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            className="fixed inset-y-0 right-0 z-[9501] flex w-full max-w-sm flex-col overflow-y-auto border-l border-white/[0.13] bg-[#07090e] text-[#f5f7fa] shadow-[0_0_60px_rgba(0,0,0,0.6)]"
+            style={{ fontFamily: 'var(--font-dm-sans), DM Sans, Arial, sans-serif' }}
+          >
+            <div className="flex h-[80px] items-center justify-between border-b border-white/10 px-5">
+              <Brand onClick={close} />
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = '/#contact'
+                  close()
+                  menuButtonRef.current?.focus()
                 }}
-                style={{
-                  background: 'linear-gradient(to right, #7BB9E8, #6ba8d8, #5fa6d6)',
-                  color: '#000',
-                  fontFamily: 'DM Sans, sans-serif',
-                  fontWeight: 500,
-                  fontSize: '11px',
-                  padding: '6px 14px',
-                  borderRadius: '9999px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  boxShadow: '0 2px 8px rgba(123, 185, 232, 0.3)',
-                  transition: 'all 0.3s ease'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-                onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                aria-label="Close navigation menu"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white/90 hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cbde3]"
               >
-                GET STARTED
-                <svg style={{ width: '10px', height: '10px' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Mobile Navbar */}
-      <nav className="lg:hidden w-full z-[9999] sticky top-0 nav-transparent" style={{ position: 'sticky', top: '0px', zIndex: 9999 }}>
-        <div className="flex items-center justify-between px-5 py-3 h-20">
-          <Link aria-label="Yo Marketing Home" href="/" className="flex items-center group">
-            <img 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={48}
-              height={48}
-              className="logo tilt-logo h-12 w-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-lg" 
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </Link>
-          <button 
-            suppressHydrationWarning 
-            onClick={() => setMobileNavOpen(true)} 
-            className="p-2 text-white/90 hover:text-white transition-all duration-200 focus:outline-none rounded-xl active:scale-95" 
-            aria-label="Open navigation menu" 
-            type="button"
-          >
-            <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
-          </button>
-        </div>
-      </nav>
-
-      {/* Mobile Drawer */}
-      {isMobileNavOpen && (
-        <>
-          <div className="fixed inset-0 z-[998] bg-black/30 backdrop-blur-md lg:hidden transition-opacity duration-300" onClick={() => setMobileNavOpen(false)} />
-          <div className="fixed inset-y-0 right-0 z-[999] w-full max-w-sm bg-gradient-to-b from-[rgba(4,5,7,0.85)] via-[rgba(4,5,7,0.75)] to-[rgba(4,5,7,0.85)] backdrop-blur-[20px] border-l border-white/15 shadow-[0_0_60px_rgba(0,0,0,0.6)] flex flex-col lg:hidden animate-slide-in-drawer overflow-y-auto" style={{ WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}>
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] via-transparent to-transparent pointer-events-none" />
-            <div className="relative flex items-center justify-between px-6 py-4 border-b border-white/10 bg-white/5 backdrop-blur-sm">
-              <Link aria-label="Yo Marketing Home" href="/" onClick={() => setMobileNavOpen(false)} className="group">
-            <img 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={48}
-              height={48}
-              className="logo tilt-logo h-12 w-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-lg" 
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-              </Link>
-              <button 
-                suppressHydrationWarning 
-                onClick={() => setMobileNavOpen(false)} 
-                className="p-2.5 text-white/90 hover:text-white hover:bg-white/10 transition-all duration-200 rounded-xl active:scale-95" 
-                aria-label="Close menu"
-              >
-                <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </div>
-            <div className="relative px-6 pt-8 pb-4 flex flex-col gap-2">
-              <nav className="flex flex-col gap-1">
-                {mobileNavLinks.map((link) => {
-                  const handleClick = (e) => {
-                    if (link.href.startsWith('#')) {
-                      e.preventDefault();
-                      setMobileNavOpen(false);
-                      const targetId = link.href.replace('#', '');
-                      const element = document.getElementById(targetId);
-                      if (element) {
-                        setTimeout(() => {
-                          const offset = 80;
-                          const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-                          const offsetPosition = elementPosition - offset;
-                          window.scrollTo({
-                            top: offsetPosition,
-                            behavior: 'smooth'
-                          });
-                        }, 150);
-                      }
-                    } else {
-                      setMobileNavOpen(false);
-                    }
-                  };
-                  
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={handleClick}
-                      className="group relative px-4 py-3.5 text-white/95 hover:text-white text-base font-medium transition-all duration-300 rounded-xl"
-                      style={{ fontFamily: 'DM Sans, sans-serif' }}
-                    >
-                      <span className="relative flex items-center justify-between z-10">
-                        {link.label}
-                        <svg className="w-4 h-4 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </span>
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-0 bg-gradient-to-b from-[#7BB9E8] to-[#5fa6d6] group-hover:h-8 transition-all duration-300 rounded-r-full" />
-                    </Link>
-                  );
-                })}
-                <div className="mt-2 pl-4 border-l-2 border-white/10 flex flex-col gap-1">
+
+            {/* Padding on a wrapper: globals.css forces padding-top: 0 !important on every <nav> */}
+            <div className="px-4 py-6">
+            <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => {
+                const active = isActive(pathname, link.href)
+                return (
                   <Link
-                    href="/services/website-design"
-                    onClick={() => setMobileNavOpen(false)}
-                    className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                    style={{ fontFamily: 'DM Sans, sans-serif' }}
+                    key={link.href}
+                    href={link.href}
+                    onClick={handleLinkClick(link.href)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`rounded-xl px-4 py-3.5 text-[15px] font-semibold uppercase tracking-[0.02em] transition-colors hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#7cbde3] ${
+                      active ? 'text-[#7cbde3]' : 'text-[#c3ccd6]'
+                    }`}
                   >
-                    <span className="relative flex items-center justify-between z-10">
-                      Website Design & Build
-                      <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </span>
+                    {link.label}
                   </Link>
-                  <Link
-                    href="/services/google-business-profile"
-                    onClick={() => setMobileNavOpen(false)}
-                    className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                    style={{ fontFamily: 'DM Sans, sans-serif' }}
-                  >
-                    <span className="relative flex items-center justify-between z-10">
-                      Google Business Profile
-                      <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </span>
-                  </Link>
-                  <Link
-                    href="/services/seo-services"
-                    onClick={() => setMobileNavOpen(false)}
-                    className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                    style={{ fontFamily: 'DM Sans, sans-serif' }}
-                  >
-                    <span className="relative flex items-center justify-between z-10">
-                      SEO Services
-                      <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </span>
-                  </Link>
-                  <Link
-                    href="/services/lead-generation"
-                    onClick={() => setMobileNavOpen(false)}
-                    className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                    style={{ fontFamily: 'DM Sans, sans-serif' }}
-                  >
-                    <span className="relative flex items-center justify-between z-10">
-                      Lead Generation & Ads
-                      <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </span>
-                  </Link>
-                </div>
-              </nav>
+                )
+              })}
+            </nav>
             </div>
-            <div className="relative px-6 pt-4 pb-6 mt-auto border-t border-white/10 bg-white/5 backdrop-blur-sm">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  window.location.href = '/#contact';
-                }}
-                className="w-full px-6 py-3 bg-gradient-to-r from-[#7BB9E8] to-[#5fa6d6] text-white font-bold text-base rounded-full hover:scale-105 transition-all duration-300 shadow-lg"
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
+
+            <div className="mt-auto border-t border-white/10 px-5 pb-8 pt-5">
+              <Link
+                href={NAV_CTA.href}
+                onClick={close}
+                className="flex w-full items-center justify-center rounded-full px-6 py-4 text-[15px] font-bold uppercase text-[#07131d] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                style={{ background: BLUE }}
               >
-                GET STARTED
-              </button>
+                {NAV_CTA.label}
+              </Link>
             </div>
           </div>
-        </>
+        </div>
       )}
     </>
   )
 }
-
-

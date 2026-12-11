@@ -12,7 +12,8 @@ const TeamScrollSection = lazy(() => import('@/components/TeamScrollSection'))
 import { approachSectionHtml } from '@/sections/approachSectionHtml'
 import { contactSectionHtml } from '@/sections/contactSectionHtml'
 import { pricingSectionHtml } from '@/sections/pricingSectionHtml'
-import { footerSectionHtml } from '@/sections/footerSectionHtml'
+import SharedNavbar from '@/components/SharedNavbar'
+import SharedFooter from '@/components/SharedFooter'
 import ErrorBoundary from '@/components/ErrorBoundary'
 // Lazy load heavy components - but preload hero background for faster initial render
 const SuccessStoriesCarousel = lazy(() => import('@/components/SuccessStoriesCarousel'))
@@ -97,15 +98,6 @@ const socialLinks = [
   },
 ]
 
-const mobileNavLinks = [
-  { label: 'Home', href: '#hero' },
-  { label: 'Services', href: '#services' },
-  { label: 'Pricing', href: '#pricing' },
-  // { label: 'About us', href: '#about' },
-  { label: 'Testimonials', href: '#testimonials' },
-  { label: 'Contact us', href: '#contact' },
-]
-
 const supportOptions = [
   {
     label: '24/7 Shopify Support',
@@ -159,10 +151,6 @@ const connectLinks = [
 ]
 
 export default function Page() {
-  const [navSolid, setNavSolid] = useState(false)
-  const [hideDesktopNav, setHideDesktopNav] = useState(false)
-  const [hideMobileNav, setHideMobileNav] = useState(false)
-  const [isMobileNavOpen, setMobileNavOpen] = useState(false)
   const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false)
   const [isWebsiteRevisionModalOpen, setIsWebsiteRevisionModalOpen] = useState(false)
   const [isGetStartedModalOpen, setIsGetStartedModalOpen] = useState(false)
@@ -333,41 +321,6 @@ export default function Page() {
   }, [])
 
   useEffect(() => {
-    // Simple scroll handler - navbar is always fixed, just updates nav background state
-    // Also hides desktop navbar when past services section
-    let ticking = false
-    
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          setNavSolid(window.scrollY > 40)
-          
-          // Hide navbar when past testimonials section
-          const testimonialsSection = document.getElementById('testimonials')
-          if (testimonialsSection) {
-            const testimonialsTop = testimonialsSection.getBoundingClientRect().top
-            const threshold = window.innerWidth >= 1024 ? 150 : 120
-            const hideNow = testimonialsTop <= threshold
-            
-            // Desktop
-            if (window.innerWidth >= 1024) {
-              setHideDesktopNav(hideNow)
-            } else {
-              setHideMobileNav(hideNow)
-            }
-          }
-          
-          ticking = false
-        })
-        ticking = true
-      }
-    }
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  useEffect(() => {
     // Logo tilt effect - only target logo images, not carousel elements
     // Disable on mobile for better performance
     const isMobileDevice = window.innerWidth < 768
@@ -427,39 +380,6 @@ export default function Page() {
 
 
   // Portfolio carousel animation removed - now handled by SuccessStoriesCarousel component
-
-  useEffect(() => {
-    if (isMobileNavOpen) {
-      // Lock body scroll when drawer is open
-      const scrollY = window.scrollY
-      document.body.style.position = 'fixed'
-      document.body.style.top = `-${scrollY}px`
-      document.body.style.left = '0'
-      document.body.style.right = '0'
-      document.body.style.overflow = 'hidden'
-      document.body.style.width = '100%'
-    } else {
-      // Restore scroll position when drawer closes
-      const scrollY = document.body.style.top
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.left = ''
-      document.body.style.right = ''
-      document.body.style.overflow = ''
-      document.body.style.width = ''
-      if (scrollY) {
-        window.scrollTo(0, parseInt(scrollY || '0') * -1)
-      }
-    }
-    return () => {
-      document.body.style.position = ''
-      document.body.style.top = ''
-      document.body.style.left = ''
-      document.body.style.right = ''
-      document.body.style.overflow = ''
-      document.body.style.width = ''
-    }
-  }, [isMobileNavOpen])
 
   // Attach event listener to contact section button to open survey modal
   useEffect(() => {
@@ -860,62 +780,11 @@ export default function Page() {
 
   return (
     <div className="bg-black text-white min-h-screen" style={{ margin: 0, padding: 0 }}>
-      <DesktopNav navSolid={navSolid} hideNav={hideDesktopNav} />
-      {/* Mobile Header - Fixed at page level for proper sticky behavior */}
-      <header 
-        className={`lg:hidden w-full border-b border-white/10 shadow-lg transition-all duration-300 ${(isSurveyModalOpen || isWebsiteRevisionModalOpen || isGetStartedModalOpen) ? 'hidden' : ''}`} 
-        style={{ 
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          width: '100%',
-          zIndex: 10000,
-          transform: hideMobileNav ? 'translateY(-105%)' : 'translateY(0)',
-          opacity: hideMobileNav ? 0 : 1,
-          pointerEvents: hideMobileNav ? 'none' : 'auto',
-          WebkitTransform: hideMobileNav ? 'translateY(-105%)' : 'translateY(0)',
-          // Very transparent glassy effect - shows particles through
-          background: 'linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(255,255,255,0.01))',
-          WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-          backdropFilter: 'blur(16px) saturate(180%)',
-          boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(255,255,255,0.02)'
-        }}
-      >
-        <div className="max-w-7xl mx-auto flex justify-between items-center px-5 py-4">
-          <a aria-label="Yo Marketing Home" href="#hero" className="group relative flex items-center">
-            <div className="absolute -inset-2 bg-gradient-to-r from-[#7BB9E8]/20 via-[#7BB9E8]/10 to-transparent rounded-xl blur-lg opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300 -z-10" />
-            <Image 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={64}
-              height={64}
-              className="logo h-12 w-auto transition-all duration-300 cursor-pointer group-hover:scale-105 group-active:scale-95 drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]" 
-              priority
-            />
-          </a>
-          <button 
-            suppressHydrationWarning 
-            className="group relative p-3 text-white/90 hover:text-white transition-all duration-200 focus:outline-none rounded-2xl active:scale-95" 
-            aria-label={isMobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
-            onClick={() => setMobileNavOpen(!isMobileNavOpen)}
-            type="button"
-          >
-            <div className="absolute inset-0 bg-white/5 rounded-2xl opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-200" />
-            <div className="absolute inset-0 bg-gradient-to-br from-[#7BB9E8]/10 to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 blur-sm" />
-            {/* Animated hamburger/X icon */}
-            <div className="relative w-5 h-5 flex flex-col justify-center items-center">
-              <span className={`block w-5 h-0.5 bg-current rounded-full transition-all duration-300 group-hover:bg-[#7BB9E8] ${isMobileNavOpen ? 'rotate-45 translate-y-[3px]' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-current rounded-full transition-all duration-300 group-hover:bg-[#7BB9E8] ${isMobileNavOpen ? 'opacity-0' : 'mt-1.5'}`} />
-              <span className={`block w-5 h-0.5 bg-current rounded-full transition-all duration-300 group-hover:bg-[#7BB9E8] ${isMobileNavOpen ? '-rotate-45 -translate-y-[3px]' : 'mt-1.5'}`} />
-            </div>
-          </button>
-        </div>
-      </header>
+      <SharedNavbar />
       <main style={{ margin: 0, padding: 0 }}>
         <ErrorBoundary>
-          <Suspense fallback={<HeroSectionSkeleton onOpenMobileNav={() => setMobileNavOpen(true)} isMobileNavOpen={isMobileNavOpen} />}>
-            <HeroSection onOpenMobileNav={() => setMobileNavOpen(true)} isMobileNavOpen={isMobileNavOpen} />
+          <Suspense fallback={<HeroSectionSkeleton />}>
+            <HeroSection />
           </Suspense>
         </ErrorBoundary>
         
@@ -926,7 +795,8 @@ export default function Page() {
         </ErrorBoundary>
         
         <ErrorBoundary>
-          <div className="scroll-slide-up section-overlap-next" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
+          {/* id="work" is the target of the nav "Results" link (/#work) */}
+          <div id="work" className="scroll-slide-up section-overlap-next" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
             <Suspense fallback={<CarouselSkeleton />}>
               <SuccessStoriesCarousel />
             </Suspense>
@@ -982,14 +852,10 @@ export default function Page() {
             <RawHtml html={contactSectionHtml} />
           </div>
         </ErrorBoundary>
-        
-        <ErrorBoundary>
-          <div style={{ marginTop: '-1rem' }}>
-            <RawHtml html={footerSectionHtml} />
-          </div>
-        </ErrorBoundary>
       </main>
-      {isMobileNavOpen && <MobileDrawer onClose={() => setMobileNavOpen(false)} />}
+      <div style={{ marginTop: '-1rem' }}>
+        <SharedFooter />
+      </div>
       {isSurveyModalOpen && (
         <Suspense fallback={null}>
           <WebsiteSurveyModal isOpen={isSurveyModalOpen} onClose={() => setIsSurveyModalOpen(false)} />
@@ -1010,180 +876,6 @@ export default function Page() {
         </Suspense>
       )}
     </div>
-  )
-}
-
-function DesktopNav({ navSolid, hideNav }) {
-  // Use ref for the nav element
-  const navRef = useRef(null)
-  
-  return (
-    <>
-      {/* Spacer for fixed navbar - same height as navbar */}
-      <div className="hidden lg:block h-20" aria-hidden="true" />
-      <nav
-        ref={navRef}
-        className={`hidden lg:block w-full border-b border-white/10`}
-        style={{ 
-          position: 'fixed', 
-          top: 0,
-          left: 0,
-          right: 0,
-          width: '100%',
-          zIndex: 10000,
-          // Smooth fade + slide animation
-          transform: hideNav ? 'translateY(-100%)' : 'translateY(0)',
-          opacity: hideNav ? 0 : 1,
-          filter: hideNav ? 'blur(8px)' : 'blur(0px)',
-          transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), filter 0.4s ease-out',
-          pointerEvents: hideNav ? 'none' : 'auto',
-          // Very transparent glassy effect - shows particles through
-          background: 'linear-gradient(to bottom, rgba(255,255,255,0.03), rgba(255,255,255,0.01))',
-          WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-          backdropFilter: 'blur(16px) saturate(180%)',
-          boxShadow: '0 4px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(255,255,255,0.02)'
-        }}
-        suppressHydrationWarning
-      >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 relative">
-        {/* Glassmorphism overlay effect */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] via-transparent to-transparent pointer-events-none" />
-        <div className="flex items-center justify-center h-20 relative z-10">
-          {/* Logo - Absolute positioned on left */}
-          <a 
-            aria-label="Yo Marketing Home" 
-            className="absolute left-6 lg:left-8 flex items-center group z-10" 
-            href="#hero"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-[#7BB9E8]/20 to-transparent rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 -z-10" />
-            <Image 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={64}
-              height={64}
-              className="logo tilt-logo h-16 w-auto group-hover:scale-105 transition-all duration-300 drop-shadow-lg" 
-              priority
-            />
-          </a>
-
-          {/* Navigation Links - Centered */}
-          <div className="flex items-center justify-center space-x-1">
-            <NavTextLink href="#hero" label="Home" />
-            <div className="group relative">
-              <NavTextLink href="#services" label="Services" />
-              <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-56 bg-[#0a0a0a]/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50">
-                <div className="py-2">
-                  <Link href="/services/website-design" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                    Website Design & Build
-                  </Link>
-                  <Link href="/services/google-business-profile" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                    Google Business Profile
-                  </Link>
-                  <Link href="/services/seo-services" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                    SEO Services
-                  </Link>
-                  <Link href="/services/lead-generation" className="block px-4 py-3 text-white/80 hover:text-white hover:bg-white/5 transition-all duration-200 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                    Lead Generation & Ads
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <NavTextLink href="#pricing" label="Pricing" />
-            {/* <NavTextLink href="#about" label="About us" /> */}
-            <NavTextLink href="#testimonials" label="Testimonials" />
-            <NavTextLink href="#contact" label="Contact us" />
-          </div>
-
-          {/* CTA Button - Absolute positioned on right */}
-          <div className="absolute right-6 lg:right-8 flex items-center">
-            <button
-              type="button"
-              onClick={() => {
-                const contactSection = document.getElementById('contact');
-                if (contactSection) {
-                  const offset = 80; // Account for sticky navbar height
-                  const elementPosition = contactSection.getBoundingClientRect().top + window.pageYOffset;
-                  const offsetPosition = elementPosition - offset;
-                  window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth'
-                  });
-                }
-              }}
-              className="group relative px-4 py-1.5 md:px-5 md:py-2 bg-gradient-to-r from-[#7BB9E8] via-[#6ba8d8] to-[#5fa6d6] text-white font-semibold text-[10px] md:text-xs tracking-wide transition-all duration-300 rounded-full overflow-hidden shadow-md shadow-[#7BB9E8]/25 hover:shadow-lg hover:shadow-[#7BB9E8]/40 hover:scale-105 active:scale-95"
-              style={{ fontFamily: 'DM Sans, sans-serif' }}
-            >
-              <span className="relative z-10 flex items-center gap-1.5">
-                GET STARTED
-                <svg className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </span>
-              <div className="absolute inset-0 bg-gradient-to-r from-[#9BC5E8] via-[#7BB9E8] to-[#6ba8d8] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </nav>
-    </>
-  )
-}
-
-function NavTextLink({ href, label }) {
-  const [isActive, setIsActive] = useState(false)
-  
-  useEffect(() => {
-    if (!href.startsWith('#')) return
-    
-    const checkActive = () => {
-      const targetId = href.replace('#', '')
-      const element = document.getElementById(targetId)
-      if (element) {
-        const rect = element.getBoundingClientRect()
-        const isInView = rect.top <= 120 && rect.bottom >= 120
-        setIsActive(isInView)
-      }
-    }
-    
-    checkActive()
-    window.addEventListener('scroll', checkActive, { passive: true })
-    return () => window.removeEventListener('scroll', checkActive)
-  }, [href])
-  
-  const handleClick = (e) => {
-    e.preventDefault();
-    const targetId = href.replace('#', '');
-    const element = document.getElementById(targetId);
-    if (element) {
-      const offset = 80; // Account for sticky navbar height
-      const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-      const offsetPosition = elementPosition - offset;
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
-  };
-
-  return (
-    <a
-      href={href}
-      onClick={handleClick}
-      className={`group relative px-4 py-2 text-sm font-medium transition-all duration-300 cursor-pointer rounded-lg ${
-        isActive 
-          ? 'text-[#7BB9E8] bg-white/5' 
-          : 'text-white/80 hover:text-white hover:bg-white/5'
-      }`}
-      style={{ fontFamily: 'DM Sans, sans-serif' }}
-    >
-      <span className="relative z-10">{label}</span>
-      {/* Animated underline */}
-      <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-gradient-to-r from-[#7BB9E8] via-[#6ba8d8] to-[#5fa6d6] transition-all duration-500 rounded-full ${
-        isActive ? 'w-3/4' : 'w-0 group-hover:w-3/4'
-      }`} />
-      {/* Glow effect on hover */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#7BB9E8]/0 via-[#7BB9E8]/10 to-[#7BB9E8]/0 opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-500 rounded-lg -z-10" />
-    </a>
   )
 }
 
@@ -1277,8 +969,6 @@ function HeroSection({ onOpenMobileNav, isMobileNavOpen = false }) {
         {heroAnimation === 'prism' && <PrismHeroBackground />}
         {heroAnimation === 'cssGlow' && <CSSGlowBackground variant="default" animated={!(prefersReducedMotion || isMobile)} />}
       </Suspense>
-      {/* Mobile header now at page level - spacer for fixed navbar */}
-      <div className="lg:hidden h-24" aria-hidden="true" />
       <section className="hero relative z-10 w-full flex flex-col justify-center items-center pb-16 mb-0 overflow-visible lg:pt-20">
         <div className="max-w-5xl mx-auto w-full px-1 sm:px-2 md:px-3 flex flex-col items-center justify-center text-center">
           <div
@@ -1420,183 +1110,6 @@ function HeroSection({ onOpenMobileNav, isMobileNavOpen = false }) {
         </div>
       </section>
     </section>
-  )
-}
-
-function MobileDrawer({ onClose }) {
-  return (
-    <>
-      {/* Refined transparent overlay */}
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm lg:hidden transition-opacity duration-300" style={{ zIndex: 10001 }} onClick={onClose} />
-      
-      {/* Transparent glassmorphism drawer - Better approach */}
-      <div className="fixed inset-y-0 right-0 w-full max-w-sm bg-gradient-to-b from-[rgba(4,5,7,0.95)] via-[rgba(4,5,7,0.9)] to-[rgba(4,5,7,0.95)] backdrop-blur-[20px] border-l border-white/15 shadow-[0_0_60px_rgba(0,0,0,0.6)] flex flex-col lg:hidden animate-slide-in-drawer overflow-y-auto" style={{ zIndex: 10002, WebkitBackdropFilter: 'blur(20px) saturate(180%)' }}>
-        {/* Subtle inner glow */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] via-transparent to-transparent pointer-events-none" />
-        
-        {/* Header - Transparent with better contrast */}
-        <div className="relative flex items-center justify-between px-6 py-5 border-b border-white/10 bg-white/5 backdrop-blur-sm">
-          <a aria-label="Yo Marketing Home" href="#hero" onClick={onClose} className="group">
-            <Image 
-              src="/images/logo-hq.png" 
-              alt="Yo Marketing" 
-              width={80}
-              height={80}
-              className="logo tilt-logo h-20 w-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-lg" 
-              style={{ willChange: 'transform', height: '80px', width: 'auto', minHeight: '80px', minWidth: '80px' }}
-              priority
-            />
-          </a>
-          <button 
-            suppressHydrationWarning 
-            onClick={onClose} 
-            className="p-2.5 text-white/90 hover:text-white hover:bg-white/10 transition-all duration-200 rounded-xl active:scale-95" 
-            aria-label="Close menu"
-          >
-            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Navigation - Transparent with better visual hierarchy */}
-        <div className="relative px-6 pt-8 pb-4 flex flex-col gap-2">
-          <nav className="flex flex-col gap-1">
-            {mobileNavLinks.map((link, index) => {
-              const handleClick = (e) => {
-                if (link.href.startsWith('#')) {
-                  e.preventDefault();
-                  onClose();
-                  const targetId = link.href.replace('#', '');
-                  const element = document.getElementById(targetId);
-                  if (element) {
-                    setTimeout(() => {
-                      const offset = 80;
-                      const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-                      const offsetPosition = elementPosition - offset;
-                      window.scrollTo({
-                        top: offsetPosition,
-                        behavior: 'smooth'
-                      });
-                    }, 150);
-                  }
-                } else {
-                  onClose();
-                }
-              };
-              
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={handleClick}
-                  className="group relative px-4 py-3.5 text-white/95 hover:text-white text-base font-medium transition-all duration-300 rounded-xl"
-                  style={{ 
-                    fontFamily: 'DM Sans, sans-serif'
-                  }}
-                >
-                  <span className="relative flex items-center justify-between z-10">
-                    {link.label}
-                    <svg className="w-4 h-4 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </span>
-                  {/* Left accent bar */}
-                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-0 bg-gradient-to-b from-[#7BB9E8] to-[#5fa6d6] group-hover:h-8 transition-all duration-300 rounded-r-full" />
-                </a>
-              );
-            })}
-            {/* Service Pages */}
-            <div className="mt-2 pl-4 border-l-2 border-white/10 flex flex-col gap-1">
-              <Link
-                href="/services/website-design"
-                onClick={onClose}
-                className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
-              >
-                <span className="relative flex items-center justify-between z-10">
-                  Website Design & Build
-                  <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </span>
-              </Link>
-              <Link
-                href="/services/google-business-profile"
-                onClick={onClose}
-                className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
-              >
-                <span className="relative flex items-center justify-between z-10">
-                  Google Business Profile
-                  <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </span>
-              </Link>
-              <Link
-                href="/services/seo-services"
-                onClick={onClose}
-                className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
-              >
-                <span className="relative flex items-center justify-between z-10">
-                  SEO Services
-                  <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </span>
-              </Link>
-              <Link
-                href="/services/lead-generation"
-                onClick={onClose}
-                className="group relative px-4 py-2.5 text-white/80 hover:text-white text-sm font-medium transition-all duration-300 rounded-lg"
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
-              >
-                <span className="relative flex items-center justify-between z-10">
-                  Lead Generation & Ads
-                  <svg className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 translate-x-[-4px] group-hover:translate-x-0 transition-all duration-300 text-[#7BB9E8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                  </svg>
-                </span>
-              </Link>
-            </div>
-          </nav>
-        </div>
-
-        {/* CTA Button - Smaller */}
-        <div className="relative px-6 pt-4 pb-6 mt-auto border-t border-white/10 bg-white/5 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              const contactSection = document.getElementById('contact');
-              if (contactSection) {
-                setTimeout(() => {
-                  const offset = 80;
-                  const elementPosition = contactSection.getBoundingClientRect().top + window.pageYOffset;
-                  const offsetPosition = elementPosition - offset;
-                  window.scrollTo({
-                    top: offsetPosition,
-                    behavior: 'smooth'
-                  });
-                }, 150);
-              }
-            }}
-            className="group relative w-full text-center px-5 py-3 rounded-full bg-gradient-to-r from-[#7BB9E8] via-[#6ba8d8] to-[#5fa6d6] text-black font-bold text-sm shadow-[0_4px_20px_rgba(123,185,232,0.4)] hover:shadow-[0_6px_30px_rgba(123,185,232,0.6)] hover:scale-105 transition-all duration-300 active:scale-95"
-            style={{ fontFamily: 'DM Sans, sans-serif' }}
-          >
-            <span className="relative flex items-center justify-center gap-2 z-10">
-              GET STARTED
-              <svg className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </span>
-          </button>
-        </div>
-      </div>
-    </>
   )
 }
 
