@@ -751,9 +751,9 @@ export default function Page() {
       <SharedNavbar />
       <main style={{ margin: 0, padding: 0 }}>
         <ErrorBoundary>
-          <Suspense fallback={<HeroSectionSkeleton />}>
-            <HeroSection />
-          </Suspense>
+          {/* No Suspense here: React streamed the skeleton first and swapped in the taller hero later,
+              shifting the page on slow loads. The lazy backgrounds have their own boundary inside. */}
+          <HeroSection />
         </ErrorBoundary>
 
         <ErrorBoundary>
@@ -1134,57 +1134,6 @@ function BenefitIcon({ name }) {
     )
   }
   return null
-}
-
-function HeroSectionSkeleton({ onOpenMobileNav, isMobileNavOpen = false }) {
-  return (
-    <section
-      id="hero"
-      className="hero w-full relative font-sans pb-12 md:pb-16"
-      style={{ backgroundColor: 'transparent' }}
-      role="region"
-      aria-label="Homepage Hero Banner"
-    >
-      <div className="absolute inset-0 bg-gradient-to-b from-black via-gray-900 to-black animate-pulse" />
-      {/* Mobile header now at page level for proper sticky behavior */}
-      <section className="hero relative z-10 w-full flex flex-col justify-center items-center pt-16 lg:pt-24 pb-20 md:pb-24 mb-0 overflow-hidden">
-        <div className="max-w-5xl mx-auto w-full px-4 md:px-8 flex flex-col items-center justify-center text-center pt-0 pb-0 mb-0 overflow-hidden">
-          <div className="h-8 w-48 bg-white/10 rounded-full animate-pulse mb-10 mt-0" />
-          <div className="h-32 w-full bg-white/5 rounded animate-pulse mb-6" />
-          <div className="h-12 w-64 bg-white/10 rounded-full animate-pulse mb-8" />
-          
-          {/* Desktop Stats Skeleton */}
-          <div className="hidden md:flex items-center justify-center gap-8 lg:gap-12 mt-6 mb-8">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3">
-                {i > 1 && <div className="h-8 w-px bg-white/10" />}
-                <div className="flex items-center gap-2.5">
-                  <div className="w-5 h-5 bg-white/10 rounded animate-pulse" />
-                  <div className="flex flex-col gap-1">
-                    <div className="h-5 lg:h-6 w-20 bg-white/10 rounded animate-pulse" />
-                    <div className="h-2.5 w-24 bg-white/10 rounded animate-pulse" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          
-          {/* Mobile Stats Skeleton */}
-          <div className="md:hidden flex flex-col gap-3 mt-6 mb-8 w-full max-w-sm mx-auto px-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10">
-                <div className="w-5 h-5 bg-white/10 rounded animate-pulse" />
-                <div className="flex flex-col gap-1">
-                  <div className="h-5 w-20 bg-white/10 rounded animate-pulse" />
-                  <div className="h-2.5 w-24 bg-white/10 rounded animate-pulse" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    </section>
-  )
 }
 
 function CarouselSkeleton() {
