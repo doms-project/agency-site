@@ -1,0 +1,140 @@
+/* V11 partner logo row.
+   Class names that animate contain "marquee" on purpose: globals.css forces every other animation
+   to 0.3s at <=768px, except classes containing "carousel" or "marquee". */
+
+.section {
+  position: relative;
+  padding: 36px 0 30px;
+  /* Legacy `main,section{padding-top:0!important}` would zero this otherwise. */
+  padding-top: 36px !important;
+  background: #06080b;
+  color: #f5f7fa;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  max-width: 1200px;
+  margin: 0 auto 23px;
+  padding: 0 5%;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.heading span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(124, 189, 227, 0.2), transparent);
+}
+
+/* Fixed slot widths make one copy exactly 8 x (slot + gap) wide, so speed is predictable:
+   desktop 8 x 214px = 1712px per loop / 81s  = 21.1 px/s (same as the previous marquee);
+   <=768px 8 x 154px = 1232px per loop / 28.4s = 43.4 px/s (same as before). */
+.marqueeViewport {
+  --slot: 170px;
+  --gap: 44px;
+  --duration: 81s;
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  outline: none;
+}
+
+.marqueeViewport:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 4px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: partnerMarquee var(--duration) linear infinite;
+}
+
+.marqueeViewport:hover .marqueeTrack,
+.marqueeViewport:focus-within .marqueeTrack,
+.marqueePaused .marqueeTrack {
+  animation-play-state: paused;
+}
+
+@keyframes partnerMarquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--slot);
+  height: 84px;
+  margin-right: var(--gap);
+}
+
+.logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: var(--h);
+  object-fit: contain;
+  mix-blend-mode: lighten;
+}
+
+.invert {
+  filter: brightness(0) invert(1);
+}
+
+@media (max-width: 768px) {
+  .marqueeViewport {
+    --slot: 130px;
+    --gap: 24px;
+    --duration: 28.4s;
+  }
+
+  .item {
+    height: 64px;
+  }
+
+  .logo {
+    height: calc(var(--h) * 0.72);
+  }
+}
+
+@media (max-width: 650px) {
+  .heading {
+    gap: 10px;
+  }
+}
+
+/* Reduced motion: no scrolling. One static copy the visitor can scroll sideways. */
+@media (prefers-reduced-motion: reduce) {
+  .marqueeTrack {
+    animation: none;
+  }
+
+  .marqueeViewport {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .item[aria-hidden='true'] {
+    display: none;
+  }
+}

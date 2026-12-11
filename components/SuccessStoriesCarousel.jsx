@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { caseStudies } from '@/lib/siteCopy'
 
 // Card data with glassmorphism design - Real Estate Business
 const portfolioCards = [
@@ -395,6 +396,10 @@ export default function SuccessStoriesCarousel() {
   const rafRef = useRef(null)
   const perspectiveTickerRef = useRef(null)
   const [isMobile, setIsMobile] = useState(false)
+  // Prev / Pause / Next controls. pausedRef mirrors `paused` for the imperative animation code below.
+  const [paused, setPaused] = useState(false)
+  const pausedRef = useRef(false)
+  const reducedMotionRef = useRef(false)
   const swipeStateRef = useRef({
     isDragging: false,
     startX: 0,
@@ -430,6 +435,18 @@ export default function SuccessStoriesCarousel() {
       clearTimeout(resizeTimer)
     }
   }, [])
+
+  // Reduced motion: start paused (the controls still step through the cards).
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    reducedMotionRef.current = media.matches
+    if (media.matches) setPaused(true)
+  }, [])
+
+  useEffect(() => {
+    pausedRef.current = paused
+    if (carouselRef.current) carouselRef.current.style.animationPlayState = paused ? 'paused' : 'running'
+  }, [paused])
 
   useEffect(() => {
     if (!containerRef.current || !carouselRef.current) return
@@ -468,6 +485,7 @@ export default function SuccessStoriesCarousel() {
       const animationDuration = isMobileDevice ? 70 : 100
       carousel.style.animation = `portfolio-scroll-mobile ${animationDuration}s linear infinite`
       carousel.style.animationDuration = `${animationDuration}s`
+      carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
       carousel.style.willChange = 'transform'
 
       // Force slow animation on mobile with inline style
@@ -572,7 +590,7 @@ export default function SuccessStoriesCarousel() {
             carousel.style.animation = `portfolio-scroll-mobile ${animationDuration}s linear infinite`
             carousel.style.animationDuration = `${animationDuration}s`
             carousel.style.animationDelay = `-${progress * animationDuration}s`
-            carousel.style.animationPlayState = 'running'
+            carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
             swipeState.animationPaused = false
           }
 
@@ -678,19 +696,13 @@ export default function SuccessStoriesCarousel() {
             isCarouselVisible = entry.isIntersecting
 
             if (entry.isIntersecting) {
-              // Resume animation when visible
-              if (isMobileDevice && carousel) {
-                carousel.style.animationPlayState = 'running'
-              } else if (animationRef.current) {
-                animationRef.current.resume()
+              // Resume when visible, unless the visitor paused it
+              if (carousel) {
+                carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
               }
-            } else {
-              // Pause animation when not visible to save resources
-              if (isMobileDevice && carousel) {
-                carousel.style.animationPlayState = 'paused'
-              } else if (animationRef.current) {
-                animationRef.current.pause()
-              }
+            } else if (carousel) {
+              // Pause when not visible to save resources
+              carousel.style.animationPlayState = 'paused'
             }
           })
         },
@@ -782,6 +794,7 @@ export default function SuccessStoriesCarousel() {
         carousel.style.setProperty('--scroll-distance', `-${mobileHalfWidth}px`)
         // Much slower animation for better viewing on mobile
         carousel.style.animation = `portfolio-scroll-mobile ${70}s linear infinite`
+        carousel.style.animationPlayState = pausedRef.current ? 'paused' : 'running'
       }
     })
 
@@ -808,6 +821,39 @@ export default function SuccessStoriesCarousel() {
     }
   }, [])
 
+  // Move the carousel by one card (dir: -1 previous, 1 next). Stepping pauses auto-scroll, like V11.
+  const stepCards = (dir) => {
+    const carousel = carouselRef.current
+    const anim = carousel?.getAnimations?.().find((a) => a.animationName === 'portfolio-scroll-mobile')
+    const firstCard = carousel?.firstElementChild
+    if (!anim || !firstCard) return
+    pausedRef.current = true
+    carousel.style.animationPlayState = 'paused'
+    setPaused(true)
+
+    const duration = anim.effect.getComputedTiming().duration
+    const distance = Math.abs(parseFloat(carousel.style.getPropertyValue('--scroll-distance'))) || 1
+    const delta = dir * ((firstCard.offsetWidth + 12) / distance) * duration // 12px = gap-3
+    let from = anim.currentTime ?? 0
+    // Stay in the active phase: shifting by whole loops looks identical.
+    if (from + delta < 0) from += Math.ceil(-(from + delta) / duration) * duration
+
+    if (reducedMotionRef.current) {
+      anim.currentTime = from + delta
+      return
+    }
+    const t0 = performance.now()
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / 450)
+      anim.currentTime = from + delta * (1 - Math.pow(1 - t, 3))
+      if (t < 1) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  const controlClass =
+    'min-w-[64px] rounded-[7px] border border-white/15 bg-[#101d28] px-3 py-1.5 text-sm text-[#b9dbef] transition-colors hover:border-[#7cbde3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7c36d]'
+
   return (
     <section
       className="section-padding bg-gradient-to-b from-[#0a0a0a] via-[#10151a] to-[#181c22] overflow-hidden relative"
@@ -817,22 +863,26 @@ export default function SuccessStoriesCarousel() {
       }}
     >
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* V11 "Our work" heading block */}
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-8 md:mb-12 mt-8 md:mt-16">
-            <span className="block uppercase tracking-[0.25em] text-xs text-neutral-400 font-semibold mb-4">
-              OUR WORK
-            </span>
-            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-              Real Results. Real Businesses.{' '}
-              <span className="text-[#7BB9E8]">Real Growth.</span>
-            </h2>
-            <div className="w-20 h-1 rounded-full bg-[#7BB9E8] mb-6 mt-2 mx-auto"></div>
-            <p className="text-lg md:text-xl text-white/70 max-w-3xl mx-auto px-4">
-              See how we&apos;ve transformed businesses across industries with proven strategies and measurable outcomes.
+          <div className="text-center mb-6 md:mb-8 pt-10 md:pt-14">
+            <p className="mb-[14px] text-[11px] font-bold uppercase tracking-[0.18em] text-[#b7c0ca]">
+              {caseStudies.kicker}
             </p>
+            <h2 className="mb-3 text-[clamp(28px,3.4vw,46px)] font-bold leading-[1.12] tracking-[-0.035em] text-[#f5f7fa]">
+              {caseStudies.headingLine1}
+              <br />
+              <span className="text-[#7cbde3]">{caseStudies.headingLine2}</span>
+            </h2>
+            <div className="mx-auto mb-[18px] h-[3px] w-[50px] rounded-[5px] bg-[#7cbde3]" aria-hidden="true" />
+            {caseStudies.description && (
+              <p className="mx-auto max-w-[650px] px-4 text-sm leading-[1.55] text-[#b7c0ca] md:text-base">
+                {caseStudies.description}
+              </p>
+            )}
           </div>
         </div>
-        <div className="relative mb-16" ref={containerRef} style={{ height: 'auto' }}>
+        <div className="relative" ref={containerRef} style={{ height: 'auto' }}>
           <div className="overflow-hidden">
             <div className="flex gap-3 w-fit portfolio-carousel-scroll" ref={carouselRef}>
               {cardsToRender.map((card, index) => (
@@ -1186,6 +1236,24 @@ export default function SuccessStoriesCarousel() {
               ))}
             </div>
           </div>
+        </div>
+
+        <div className="mb-16 mt-2 flex items-center justify-center gap-1.5" role="group" aria-label="Case study carousel controls">
+          <button type="button" className={controlClass} onClick={() => stepCards(-1)} aria-label="Previous case study">
+            <span aria-hidden="true">←</span>
+          </button>
+          <button
+            type="button"
+            className={controlClass}
+            onClick={() => setPaused((p) => !p)}
+            aria-pressed={paused}
+            aria-label={paused ? 'Play case study carousel' : 'Pause case study carousel'}
+          >
+            {paused ? 'Play' : 'Pause'}
+          </button>
+          <button type="button" className={controlClass} onClick={() => stepCards(1)} aria-label="Next case study">
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
 
         {/* CTA Section */}

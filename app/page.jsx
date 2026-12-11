@@ -5,7 +5,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { clientSectionHtml } from '@/sections/clientSectionHtml'
 import { cpgSectionHtml } from '@/sections/cpgSectionHtml'
-import { partnerSectionHtml } from '@/sections/partnerSectionHtml'
 import { servicesSectionHtml } from '@/sections/servicesSectionHtml'
 // aboutSectionHtml replaced with TeamScrollSection component
 const TeamScrollSection = lazy(() => import('@/components/TeamScrollSection'))
@@ -16,6 +15,7 @@ import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 import HeroRotatingHeadline from '@/components/HeroRotatingHeadline'
 import ServiceIntro from '@/components/ServiceIntro'
+import PartnerLogos from '@/components/PartnerLogos'
 import * as siteCopy from '@/lib/siteCopy'
 import ErrorBoundary from '@/components/ErrorBoundary'
 // Lazy load heavy components - but preload hero background for faster initial render
@@ -762,7 +762,7 @@ export default function Page() {
         
         <ErrorBoundary>
           <div className="scroll-fade-in section-overlap bg-gradient-to-b from-black via-[#0a0a0a] to-black" style={{ paddingTop: '0', paddingBottom: '0', marginTop: '-1rem' }}>
-            <RawHtml html={partnerSectionHtml} />
+            <PartnerLogos />
           </div>
         </ErrorBoundary>
         
