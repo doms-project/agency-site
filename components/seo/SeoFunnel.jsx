@@ -8,8 +8,8 @@ import styles from './SeoFunnel.module.css'
 
 // Lead funnel demo (prototype seo.html). Server-rendered in its final state, so it reads correctly
 // with no animation. Stages reveal as they scroll into view (CSS scroll timeline, IntersectionObserver
-// fallback). Counters, particles and the example feed play each time the funnel comes on screen and
-// stop when it leaves; reduced motion keeps the final state. A Pause toggle is visually hidden until
+// fallback). Counters, particles and the example feed play once, the first time the funnel comes on
+// screen, then rest on the final state (Replay plays them again); reduced motion keeps the final state. A Pause toggle is visually hidden until
 // keyboard focus (like the hero). Counters write text directly, so a frame never re-renders React.
 // With motion allowed the counters start at zero from first paint (see countFromZero.js), never
 // flashing their final value; with reduced motion or no JS they show the final value.
@@ -74,6 +74,7 @@ export default function SeoFunnel({ copy }) {
   const stageRefs = useRef([])
   const refs = { searches: useRef(null), rate: useRef(null), rateCenter: useRef(null), pipeline: useRef(null), ring: useRef(null), money: useRef(null) }
   const tokenRef = useRef(0)
+  const playedRef = useRef(false)
   const timersRef = useRef([])
 
   // Initial render is the final state, so everything reads correctly before (or without) animation.
@@ -188,15 +189,20 @@ export default function SeoFunnel({ copy }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Play each time it comes on screen (as the prototype does); stop when it leaves or the tab hides.
+  // Play once, the first time it is on screen; if it leaves (or the tab hides) before it ends, settle
+  // on the final state. It does not replay on later visits; the Replay button plays it again.
   useEffect(() => {
     // motionAllowed() too: `reduced` is only known after the first effect pass.
     if (reduced || paused || !motionAllowed()) {
       finish()
       return
     }
-    if (onScreen && pageVisible) play()
-    else if (tokenRef.current > 0) finish() // already played once: leave it settled, not half-way
+    if (onScreen && pageVisible) {
+      if (!playedRef.current) {
+        playedRef.current = true
+        play()
+      }
+    } else if (tokenRef.current > 0) finish() // leave it settled, not half-way
 
   }, [onScreen, pageVisible, reduced, paused, play, finish])
 
@@ -385,16 +391,20 @@ export default function SeoFunnel({ copy }) {
                     />
                     <ellipse cx="200" cy="20" rx="196" ry="16" fill="#0a1626" stroke={stage.jobs ? '#f7dd96' : '#9ed9ff'} strokeWidth="2" />
                   </svg>
-                  <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {ICONS[stage.icon]}
-                  </svg>
-                  <span className={styles.label}>{stage.label}</span>
-                  <Counter
-                    className={styles.number}
-                    final={fmt(stage.value)}
-                    zero="0"
-                    innerRef={(el) => (numberRefs.current[i] = el)}
-                  />
+                  <div className={styles.content}>
+                    <div className={styles.figure}>
+                      <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        {ICONS[stage.icon]}
+                      </svg>
+                      <Counter
+                        className={styles.number}
+                        final={fmt(stage.value)}
+                        zero="0"
+                        innerRef={(el) => (numberRefs.current[i] = el)}
+                      />
+                    </div>
+                    <span className={styles.label}>{stage.label}</span>
+                  </div>
                 </li>
               ))}
             </ol>

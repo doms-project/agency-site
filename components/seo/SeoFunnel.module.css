@@ -248,15 +248,33 @@
 
 .stage {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  width: var(--w);
+  /* --sw: the stage's rendered width. Phones use a gentler taper (see the max-width: 680px rule). */
+  --sw: var(--w);
+  width: var(--sw);
   height: 88px;
   margin: 0 auto -6px;
-  padding: 0 10%;
+  /* The text sits in the stage's front face, below its rim (the rim is the top ~38% of the shape).
+     Side padding is 11% of the stage's own width (a plain % would be of the whole funnel). */
+  padding: 34px calc(var(--sw) * 0.11) 4px;
   filter: drop-shadow(0 0 18px #4ab0ff40);
+  container-type: inline-size;
+}
+
+/* Every stage: icon and number on top, label centred below; both scale with the stage's width. */
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  text-align: center;
+}
+
+.figure {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
 }
 
 /* Scroll-linked reveal: each stage eases in as it enters the viewport (transform/opacity only).
@@ -302,22 +320,23 @@
 }
 
 .icon {
-  width: 28px;
-  height: 28px;
+  width: clamp(14px, 7cqi, 24px);
+  height: clamp(14px, 7cqi, 24px);
   flex: 0 0 auto;
   color: #d8f0ff;
 }
 
 .label {
-  font-size: 15px;
+  font-size: clamp(12px, 7cqi, 14px);
   font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .number {
-  margin-left: auto;
-  font-size: 20px;
+  font-size: clamp(18px, 13cqi, 22px);
+  line-height: 1;
   font-weight: 700;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
@@ -427,7 +446,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.revenue span {
+/* Direct child only: the counter inside <strong> also uses spans. */
+.revenue > span {
   color: #b9c8d8;
   font-size: 14px;
 }
@@ -586,21 +606,26 @@
 
   .stage {
     height: 98px;
-    padding: 0 12%;
+    padding: 38px calc(var(--sw) * 0.11) 4px;
   }
 
   .label {
-    font-size: clamp(16px, 1.45vw, 26px);
+    font-size: clamp(13px, 7cqi, 18px);
   }
 
   .number {
-    font-size: clamp(22px, 2vw, 34px);
+    font-size: clamp(20px, 12cqi, 32px);
   }
 }
 
 @media (max-width: 680px) {
   .header h1 {
     font-size: 42px;
+  }
+
+  /* Gentler taper on phones (100% → 59% instead of 100% → 31%) so the bottom labels fit. */
+  .stage {
+    --sw: calc(var(--w) * 0.6 + 40%);
   }
 }
 
@@ -647,5 +672,12 @@
   .demo *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Very narrow stages (small phones): no room for the icon beside the number. */
+@container (max-width: 90px) {
+  .icon {
+    display: none;
   }
 }
