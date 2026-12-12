@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity, uploadFileToGHL } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 
@@ -17,7 +18,7 @@ export async function POST(request) {
       const isFile = (value instanceof File) || (value instanceof Blob && value.size > 0 && value.type)
       
       if (isFile && value.size > 0) {
-        console.log(`📁 File detected: ${key}, name: ${value.name || 'unnamed'}, size: ${value.size}, type: ${value.type}`)
+        console.log(`📁 File detected: ${key}, size: ${value.size}, type: ${value.type}`)
         // Handle logo file separately
         if (key === 'logo') {
           logoFile = value
@@ -70,20 +71,18 @@ export async function POST(request) {
     // Upload logo file first if present
     if (logoFile && logoFile.size > 0) {
       try {
-        console.log(`📤 Uploading logo: ${logoFile.name || 'logo'}, size: ${logoFile.size}, type: ${logoFile.type}`)
+        console.log(`📤 Uploading logo, size: ${logoFile.size}, type: ${logoFile.type}`)
         const bytes = await logoFile.arrayBuffer()
         const buffer = Buffer.from(bytes)
         const ghlFileUrl = await uploadFileToGHL(buffer, logoFile.name || 'logo.png', logoFile.type || 'image/png')
-        console.log(`📁 Logo upload result: ${ghlFileUrl}`)
         if (ghlFileUrl && ghlFileUrl.startsWith('http')) {
           ghlFileUrls.push({ type: 'logo', url: ghlFileUrl, name: logoFile.name || 'logo.png' })
-          console.log(`   ✅ Logo successfully uploaded to GHL: ${ghlFileUrl}`)
+          console.log(`   ✅ Logo successfully uploaded to GHL`)
         } else {
-          console.warn(`   ⚠️  Logo upload returned invalid URL: ${ghlFileUrl}`)
+          console.warn(`   ⚠️  Logo upload returned an invalid URL`)
         }
       } catch (error) {
-        console.error(`❌ Error uploading logo file:`, error.message)
-        console.error(`   Stack:`, error.stack)
+        console.error(`❌ Error uploading logo file:`, errorSummary(error))
         // Continue even if logo upload fails - don't block form submission
       }
     }
@@ -98,18 +97,16 @@ export async function POST(request) {
           
           // Upload to GoHighLevel
           try {
-            console.log(`📤 Uploading file: ${file.name || 'file'}, size: ${file.size}, type: ${file.type || 'unknown'}`)
+            console.log(`📤 Uploading file, size: ${file.size}, type: ${file.type || 'unknown'}`)
             const ghlFileUrl = await uploadFileToGHL(buffer, file.name || 'file.png', file.type || 'application/octet-stream')
-            console.log(`📁 File upload result: ${ghlFileUrl}`)
             if (ghlFileUrl && ghlFileUrl.startsWith('http')) {
               ghlFileUrls.push({ type: 'file', url: ghlFileUrl, name: file.name || 'file' })
-              console.log(`   ✅ File successfully uploaded to GHL: ${ghlFileUrl}`)
+              console.log(`   ✅ File successfully uploaded to GHL`)
             } else {
-              console.warn(`   ⚠️  File upload returned invalid URL: ${ghlFileUrl}`)
+              console.warn(`   ⚠️  File upload returned an invalid URL`)
             }
           } catch (error) {
-            console.error(`❌ Error uploading file ${file.name}:`, error.message)
-            console.error(`   Stack:`, error.stack)
+            console.error(`❌ Error uploading a file:`, errorSummary(error))
             // Continue even if file upload fails - don't block form submission
           }
         }
@@ -118,7 +115,7 @@ export async function POST(request) {
     
     console.log(`📁 Total files uploaded: ${ghlFileUrls.length}`)
     if (ghlFileUrls.length > 0) {
-      console.log('   ✅ File URLs successfully uploaded:', JSON.stringify(ghlFileUrls, null, 2))
+      console.log(`   ✅ ${ghlFileUrls.length} file URL(s) uploaded`)
     } else {
       console.log('   ⚠️  No files were successfully uploaded to GHL')
       if (logoFile || files.length > 0) {
@@ -137,25 +134,15 @@ export async function POST(request) {
     let contact
     try {
       console.log('📞 Attempting to create contact in GHL...')
-      console.log('   Owner Contact:', contactData.ownerContact)
-      console.log('   Email:', contactData.email)
-      console.log('   Phone:', contactData.phone)
-      console.log('   Business Name:', contactData.businessName)
       console.log('   Source:', contactData.source)
       console.log('   Tags:', contactData.tags)
       console.log('   Data keys:', Object.keys(contactData))
-      console.log('   Full contact data being sent:', JSON.stringify(contactData, null, 2))
       contact = await createContact(contactData)
       console.log('✅ Contact created successfully!')
-      console.log('   Contact object:', JSON.stringify(contact, null, 2))
       console.log('   Contact ID:', contact?.id || contact?.contactId || 'NOT FOUND')
     } catch (error) {
       console.error('❌ Error creating contact in GHL:')
-      console.error('   Error:', error.message)
-      console.error('   Stack:', error.stack)
-      if (error.response) {
-        console.error('   Response:', error.response)
-      }
+      console.error('   Error:', errorSummary(error))
       if (error.status === 403) {
         console.error('   ⚠️  403 Error - API key and Location ID must match!')
       }
@@ -172,7 +159,6 @@ export async function POST(request) {
     // Create opportunity in GoHighLevel if contact was created
     const contactId = contact?.id || contact?.contactId || (typeof contact === 'string' ? contact : null)
     console.log('🎯 Checking if opportunity should be created...')
-    console.log('   Contact object:', JSON.stringify(contact, null, 2))
     console.log('   Extracted Contact ID:', contactId)
     
     if (contactId) {
@@ -183,37 +169,21 @@ export async function POST(request) {
         console.log('   Stage ID:', process.env.GHL_STAGE_ID || 'NOT SET')
         console.log('   Source:', opportunityData.source)
         console.log('   Data keys in opportunity data:', Object.keys(opportunityData))
-        console.log('   Sample fields:', {
-          websiteGoals: opportunityData.websiteGoals,
-          functionalityNeeds: opportunityData.functionalityNeeds,
-          hasLogo: opportunityData.hasLogo,
-          businessName: opportunityData.businessName
-        })
         console.log('   📁 File URLs being passed to opportunity:', ghlFileUrls.length, 'files')
         if (ghlFileUrls.length > 0) {
-          console.log('   File URLs details:', JSON.stringify(ghlFileUrls, null, 2))
         } else {
           console.log('   ⚠️  WARNING: No file URLs to pass to opportunity!')
         }
         const opportunity = await createOpportunity(contactId, opportunityData, ghlFileUrls)
         console.log('✅ Opportunity created successfully!')
-        console.log('   Opportunity object:', JSON.stringify(opportunity, null, 2))
         console.log('   Opportunity ID:', opportunity?.id || 'N/A')
       } catch (error) {
         console.error('❌ Error creating opportunity in GHL:')
-        console.error('   Error Message:', error.message)
-        console.error('   Error Stack:', error.stack)
-        if (error.response) {
-          console.error('   Response:', error.response)
-        }
-        if (error.status) {
-          console.error('   Status:', error.status)
-        }
+        console.error('   Error:', errorSummary(error))
         // Continue even if opportunity creation fails
       }
     } else {
       console.error('❌ Skipping opportunity creation - no contact ID available')
-      console.error('   Contact object:', JSON.stringify(contact, null, 2))
       console.error('   Contact type:', typeof contact)
       console.error('   Contact keys:', contact ? Object.keys(contact) : 'contact is null/undefined')
     }
@@ -225,7 +195,7 @@ export async function POST(request) {
       ghlFileUrls: ghlFileUrls.map(f => f.url || f.name).filter(Boolean)
     })
   } catch (error) {
-    console.error('Survey submission error:', error)
+    console.error('Survey submission error:', errorSummary(error))
     
     // Provide more detailed error messages in development
     const isDevelopment = process.env.NODE_ENV === 'development'

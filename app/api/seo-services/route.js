@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 
@@ -47,9 +48,6 @@ export async function POST(request) {
     let contact
     try {
       console.log('📞 Attempting to create SEO Services contact in GHL...')
-      console.log('   Name:', contactData.ownerContact)
-      console.log('   Email:', contactData.email)
-      console.log('   Phone:', contactData.phone)
       
       contact = await createContact(contactData)
       
@@ -57,11 +55,7 @@ export async function POST(request) {
       console.log('   Contact ID:', contact?.id)
     } catch (error) {
       console.error('❌ Error creating contact in GHL:')
-      console.error('   Error:', error.message)
-      console.error('   Stack:', error.stack)
-      if (error.response) {
-        console.error('   Response:', error.response)
-      }
+      console.error('   Error:', errorSummary(error))
       return NextResponse.json(
         { error: `Failed to create contact: ${error.message}` },
         { status: 500 }
@@ -99,7 +93,7 @@ export async function POST(request) {
         console.log('   Opportunity ID:', opportunity?.id || 'N/A')
       } catch (error) {
         console.error('❌ Error creating opportunity in GHL:')
-        console.error('   Error Message:', error.message)
+        console.error('   Error:', errorSummary(error))
         // Continue even if opportunity creation fails
       }
     }
@@ -110,7 +104,7 @@ export async function POST(request) {
       contactId: contact?.id || null
     })
   } catch (error) {
-    console.error('SEO Services submission error:', error)
+    console.error('SEO Services submission error:', errorSummary(error))
     
     return NextResponse.json(
       { error: error.message || 'An error occurred while processing your submission. Please try again.' },

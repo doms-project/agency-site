@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 
@@ -46,7 +47,7 @@ export async function POST(request) {
     }
 
 
-    console.log('📞 Lead Capture - Creating contact in GHL:', contactData)
+    console.log('📞 Lead Capture - Creating contact in GHL')
 
     // Create contact in GoHighLevel
     let contact
@@ -54,7 +55,7 @@ export async function POST(request) {
       contact = await createContact(contactData)
       console.log('✅ Lead Capture - Contact created successfully! ID:', contact?.id)
     } catch (contactError) {
-      console.error('❌ Lead Capture - Error creating contact in GHL:', contactError.message)
+      console.error('❌ Lead Capture - Error creating contact in GHL:', errorSummary(contactError))
       return NextResponse.json(
         { error: `Failed to register contact in CRM: ${contactError.message}` },
         { status: 500 }
@@ -83,7 +84,7 @@ export async function POST(request) {
         const opportunity = await createOpportunity(contactId, opportunityData, [], pipelineId, stageId)
         console.log('✅ Lead Capture - Opportunity created successfully! ID:', opportunity?.id)
       } catch (oppError) {
-        console.error('❌ Lead Capture - Error creating opportunity in GHL:', oppError.message)
+        console.error('❌ Lead Capture - Error creating opportunity in GHL:', errorSummary(oppError))
         // Do not fail the whole request if only opportunity fails (contact was created)
       }
     }
@@ -94,7 +95,7 @@ export async function POST(request) {
       contactId: contactId || null
     })
   } catch (error) {
-    console.error('Lead Capture form submission error:', error)
+    console.error('Lead Capture form submission error:', errorSummary(error))
     return NextResponse.json(
       { error: 'An unexpected error occurred while processing your request. Please try again.' },
       { status: 500 }

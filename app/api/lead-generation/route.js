@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 
@@ -49,10 +50,6 @@ export async function POST(request) {
     let contact
     try {
       console.log('📞 Attempting to create Lead Generation contact in GHL...')
-      console.log('   Name:', contactData.ownerContact)
-      console.log('   Email:', contactData.email)
-      console.log('   Phone:', contactData.phone)
-      console.log('   Contact Data:', JSON.stringify(contactData, null, 2))
       
       contact = await createContact(contactData)
       
@@ -60,9 +57,7 @@ export async function POST(request) {
       console.log('   Contact ID:', contact?.id)
     } catch (error) {
       console.error('❌ Error creating contact in GHL:')
-      console.error('   Error Message:', error.message)
-      console.error('   Error Stack:', error.stack)
-      console.error('   Contact Data Sent:', JSON.stringify(contactData, null, 2))
+      console.error('   Error:', errorSummary(error))
       
       // Return more detailed error in development
       const isDevelopment = process.env.NODE_ENV === 'development'
@@ -109,7 +104,7 @@ export async function POST(request) {
         console.log('   Opportunity ID:', opportunity?.id || 'N/A')
       } catch (error) {
         console.error('❌ Error creating opportunity in GHL:')
-        console.error('   Error Message:', error.message)
+        console.error('   Error:', errorSummary(error))
         // Continue even if opportunity creation fails
       }
     }
@@ -120,7 +115,7 @@ export async function POST(request) {
       contactId: contact?.id || null
     })
   } catch (error) {
-    console.error('Lead Generation submission error:', error)
+    console.error('Lead Generation submission error:', errorSummary(error))
     
     return NextResponse.json(
       { error: error.message || 'An error occurred while processing your submission. Please try again.' },
