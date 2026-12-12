@@ -113,12 +113,12 @@ function TestimonialsCarousel() {
               </span>
             </div>
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 md:mb-6 leading-tight px-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-4 md:mb-6 leading-tight px-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
             Trusted by Businesses
-          </h1>
-          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-3 px-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-            Rated <span className="text-[#7BB9E8]">4.9/5</span> by business owners
           </h2>
+          <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-3 px-4" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+            Rated <span className="text-[#7BB9E8]">4.9/5</span> by business owners
+          </h3>
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-1">
               {[...Array(5)].map((_, i) => (
@@ -164,9 +164,9 @@ function TestimonialsCarousel() {
                   </span>
                 </div>
               </div>
-              <h4 className="text-lg md:text-2xl font-bold text-gray-900 mb-4 leading-tight" style={{ fontFamily: 'DM Sans, sans-serif' }}>
+              <h3 className="text-lg md:text-2xl font-bold text-gray-900 mb-4 leading-tight" style={{ fontFamily: 'DM Sans, sans-serif' }}>
                 {currentReview.quote}
-              </h4>
+              </h3>
               <blockquote className="text-gray-700 text-sm md:text-lg leading-relaxed mb-4 flex-grow overflow-y-auto" style={{ fontFamily: 'DM Sans, sans-serif', maxHeight: '200px' }}>
                 {currentReview.text}
               </blockquote>

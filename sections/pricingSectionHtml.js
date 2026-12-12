@@ -28,7 +28,7 @@ export const pricingSectionHtml = String.raw`<section id="pricing" class="w-full
               </svg>
             </div>
             <div>
-              <h4 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">Custom-Built Platform</h4>
+              <h3 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">Custom-Built Platform</h3>
               <p class="text-sm text-white/60 mt-0.5" style="font-family:'DM Sans', sans-serif">High-converting website custom designed and built for your brand.</p>
             </div>
           </div>
@@ -40,7 +40,7 @@ export const pricingSectionHtml = String.raw`<section id="pricing" class="w-full
               </svg>
             </div>
             <div>
-              <h4 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">Yo Marketing GHL Engine</h4>
+              <h3 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">Yo Marketing GHL Engine</h3>
               <p class="text-sm text-white/60 mt-0.5" style="font-family:'DM Sans', sans-serif">Full GoHighLevel subaccount setup with custom automations, CRM, & workflows.</p>
             </div>
           </div>
@@ -52,7 +52,7 @@ export const pricingSectionHtml = String.raw`<section id="pricing" class="w-full
               </svg>
             </div>
             <div>
-              <h4 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">SEO & Traffic Guarantee</h4>
+              <h3 class="font-semibold text-white text-base" style="font-family:'DM Sans', sans-serif">SEO & Traffic Guarantee</h3>
               <p class="text-sm text-white/60 mt-0.5" style="font-family:'DM Sans', sans-serif">Targeted search ranking to drive consistent organic phone calls and leads.</p>
             </div>
           </div>
