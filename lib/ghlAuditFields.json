@@ -1,0 +1,139 @@
+{
+  "locationId": "be4yGETqzGQ4sknbwXb3",
+  "generatedAt": "2026-12-12T14:44:33.551Z",
+  "fields": {
+    "industry": {
+      "id": "9GazQNr0Yf4eBmAIBKBe",
+      "fieldKey": "opportunity.web_form_audit_industry",
+      "name": "Industry",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "revenue": {
+      "id": "VMDke2kB16FDYpy0Q5qP",
+      "fieldKey": "opportunity.web_form_audit_revenue_band",
+      "name": "Revenue Band",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "leads": {
+      "id": "m0oo2eagpTuskaApu2Yu",
+      "fieldKey": "opportunity.web_form_audit_leads_per_month",
+      "name": "Leads Per Month",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "source": {
+      "id": "zvC9qYK1nUU6CBJ7v2lT",
+      "fieldKey": "opportunity.web_form_audit_current_lead_source",
+      "name": "Current Lead Source",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "budget": {
+      "id": "bXfks7KPw59h1LGnhldW",
+      "fieldKey": "opportunity.web_form_audit_marketing_budget",
+      "name": "Marketing Budget",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "goal": {
+      "id": "YQ3kLbfoGT9vL4gSmIRv",
+      "fieldKey": "opportunity.web_form_audit_growth_goal",
+      "name": "Growth Goal",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "timeline": {
+      "id": "htpC2kp4RDadFXuIlfNs",
+      "fieldKey": "opportunity.web_form_audit_start_timeline",
+      "name": "Start Timeline",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "plan": {
+      "id": "MoVFUvylsy24hObvVBNC",
+      "fieldKey": "opportunity.web_form_audit_plan_interest",
+      "name": "Plan Interest",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "notes": {
+      "id": "26GC5esg4yvMMlVNj4YO",
+      "fieldKey": "opportunity.web_form_audit_notes",
+      "name": "Audit Notes",
+      "model": "opportunity",
+      "dataType": "LARGE_TEXT"
+    },
+    "landingUrl": {
+      "id": "1Pg3lJNEfdpxJ4z3xG1U",
+      "fieldKey": "opportunity.web_form_audit_landing_url",
+      "name": "Landing URL",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "utm_source": {
+      "id": "taNJBe57gOpji5A577zJ",
+      "fieldKey": "opportunity.web_form_audit_utm_source",
+      "name": "UTM Source",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "utm_medium": {
+      "id": "aCCqqmf7FIAeY8BhaoSt",
+      "fieldKey": "opportunity.web_form_audit_utm_medium",
+      "name": "UTM Medium",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "utm_campaign": {
+      "id": "3mGCYSAMWXfSswylw9za",
+      "fieldKey": "opportunity.web_form_audit_utm_campaign",
+      "name": "UTM Campaign",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "utm_term": {
+      "id": "ONpmxghNnfExwQgi6hgA",
+      "fieldKey": "opportunity.web_form_audit_utm_term",
+      "name": "UTM Term",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "utm_content": {
+      "id": "h0zTYp3Exixvc5eQ51jc",
+      "fieldKey": "opportunity.web_form_audit_utm_content",
+      "name": "UTM Content",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "referrer": {
+      "id": "TlJ0xhkKVcb1W3VYfirT",
+      "fieldKey": "opportunity.web_form_audit_referrer",
+      "name": "Referrer",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "submittedAt": {
+      "id": "9OQRCtkcxqr2V0kHv4kt",
+      "fieldKey": "opportunity.web_form_audit_submitted_at",
+      "name": "Submitted At",
+      "model": "opportunity",
+      "dataType": "TEXT"
+    },
+    "contactPermission": {
+      "id": "GZuiECQqs1tuRDPmWF4W",
+      "fieldKey": "contact.web_form_audit_contact_permission",
+      "name": "Contact Permission",
+      "model": "contact",
+      "dataType": "TEXT"
+    },
+    "consentVersion": {
+      "id": "pBhYozeK1lQPy1wnTFKB",
+      "fieldKey": "contact.web_form_audit_consent_version",
+      "name": "Consent Version",
+      "model": "contact",
+      "dataType": "TEXT"
+    }
+  }
+}

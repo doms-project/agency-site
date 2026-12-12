@@ -3,15 +3,17 @@ import { createHash } from 'node:crypto'
 import { HONEYPOT_FIELD, validateAudit } from '@/lib/auditForm'
 import {
   addAuditNote,
+  auditFieldMap,
   buildAuditContact,
   buildAuditNote,
+  buildAuditOpportunityFields,
   createAuditOpportunity,
   isGuaranteeIneligible,
   missingAuditConfig,
   upsertAuditContact,
 } from '@/lib/ghlAudit'
 
-// Free audit form → HighLevel (contact + opportunity + note). No Supabase.
+// Free audit form → HighLevel (contact + opportunity with the answers + backup note). No Supabase.
 // Logs carry no personal data: only outcome, step and HTTP status.
 
 export const runtime = 'nodejs'
@@ -80,7 +82,7 @@ function attribution(raw) {
 async function capture(data, raw) {
   const meta = { ...attribution(raw), submittedAt: new Date().toISOString() }
   const contact = await upsertAuditContact(buildAuditContact(data, meta))
-  const opportunity = await createAuditOpportunity(contact.id, data.business)
+  const opportunity = await createAuditOpportunity(contact.id, data.business, buildAuditOpportunityFields(data, meta))
   let note = 'added'
   try {
     await addAuditNote(contact.id, buildAuditNote(data, meta))
@@ -91,6 +93,7 @@ async function capture(data, raw) {
     contact: contact.created ? 'created' : 'updated',
     opportunity: opportunity.existing ? 'existing' : 'created',
     note,
+    fields: auditFieldMap() ? 'mapped' : 'note only',
     guaranteeIneligible: isGuaranteeIneligible(data.revenue),
   })
   return { ok: true }
