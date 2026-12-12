@@ -46,6 +46,7 @@ const { ghlRateLimiter } = await import('../lib/utils/rateLimiter.js')
 ghlRateLimiter.maxRequests = Number.MAX_SAFE_INTEGER // the real limiter allows 10/min; tests must not wait
 const { createContact, createOpportunity } = await import('../lib/ghlIntegration.js')
 const gs = await import('../lib/ghlGetStarted.js')
+const { addAttributionNote } = await import('../lib/ghlAttributionNote.js')
 
 const IDS = {
   preferredDate: 'ZRYva72lDtQRfsNMIU3s',
@@ -275,4 +276,53 @@ test('mapping written for another location is ignored', async () => {
   }, async () => {
     assert.deepEqual(gs.getStartedFields({ preferredDate: '2027-01-05' }), [])
   })
+})
+
+// ---------- First-touch attribution (UTMs / landing URL / referrer) ----------
+
+const ATTRIBUTION = {
+  utm: { utm_source: 'google', utm_medium: 'cpc', utm_campaign: 'TEST-campaign' },
+  landingUrl: 'https://www.yomarketingco.com/seo?utm_source=google&utm_medium=cpc&utm_campaign=TEST-campaign&gclid=1',
+  referrer: 'https://www.google.com/search?q=private',
+}
+
+test('Get Started note appends the cleaned attribution lines', () => {
+  const body = gs.buildGetStartedNote({ preferredDate: '2027-01-05', preferredTime: '10:00', timezone: 'America/New_York', agreeToTerms: true, attribution: { utm: { utm_source: 'google' }, landingUrl: 'https://www.yomarketingco.com/?utm_source=google', referrer: 'https://www.google.com/search' } })
+  assert.ok(body.includes('UTM source: google'))
+  assert.ok(body.includes('Landing URL: https://www.yomarketingco.com/?utm_source=google'))
+  assert.ok(body.includes('Referrer: https://www.google.com/search'))
+  assert.ok(!gs.buildGetStartedNote({ agreeToTerms: true }).includes('UTM'), 'no attribution → no extra lines')
+})
+
+test('addAttributionNote: one cleaned note on the contact (other forms)', async () => {
+  handler = (c) => (c.method === 'POST' && c.path === '/contacts/c-9/notes' ? json(201, { note: { id: 'n' } }) : json(404, {}))
+  assert.equal(await addAttributionNote('c-9', ATTRIBUTION, 'SEO Services form'), true)
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].body.body, [
+    'Visit source (first page of the visit) - SEO Services form',
+    'UTM source: google',
+    'UTM medium: cpc',
+    'UTM campaign: TEST-campaign',
+    'Landing URL: https://www.yomarketingco.com/seo?utm_source=google&utm_medium=cpc&utm_campaign=TEST-campaign',
+    'Referrer: https://www.google.com/search',
+  ].join('\n'))
+})
+
+test('addAttributionNote accepts the JSON string sent by FormData forms', async () => {
+  handler = () => json(201, {})
+  assert.equal(await addAttributionNote('c-9', JSON.stringify(ATTRIBUTION), 'Website Survey form'), true)
+  assert.ok(calls[0].body.body.includes('UTM campaign: TEST-campaign'))
+})
+
+test('addAttributionNote: nothing sent without a contact or without any value', async () => {
+  assert.equal(await addAttributionNote(null, ATTRIBUTION, 'X'), false)
+  assert.equal(await addAttributionNote('c-9', undefined, 'X'), false)
+  assert.equal(await addAttributionNote('c-9', 'not json', 'X'), false)
+  assert.equal(calls.length, 0)
+})
+
+test('addAttributionNote never throws: a failing note returns false', async () => {
+  handler = () => json(500, { message: 'TEST note failure' })
+  assert.equal(await addAttributionNote('c-9', ATTRIBUTION, 'Lead Capture form'), false)
+  assert.equal(calls.length, 2, 'retried once on 5xx')
 })

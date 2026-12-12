@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
+import { addAttributionNote } from '@/lib/ghlAttributionNote'
 
 export async function POST(request) {
   try {
@@ -88,6 +89,10 @@ export async function POST(request) {
         // Do not fail the whole request if only opportunity fails (contact was created)
       }
     }
+
+    // First-touch UTM / landing URL / referrer (validated server-side) as a note on the contact.
+    // Never fails the request.
+    await addAttributionNote(contactId, body.attribution, 'Lead Capture form')
 
     return NextResponse.json({
       success: true,

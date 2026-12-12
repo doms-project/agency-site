@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity, uploadFileToGHL } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
+import { addAttributionNote } from '@/lib/ghlAttributionNote'
 
 export async function POST(request) {
   try {
@@ -124,6 +125,8 @@ export async function POST(request) {
     }
 
     // Prepare contact data with source and tags
+    delete data.attribution // handled separately (addAttributionNote), never a HighLevel field
+
     const contactData = {
       ...data,
       source: 'Website Survey Form',
@@ -187,6 +190,10 @@ export async function POST(request) {
       console.error('   Contact type:', typeof contact)
       console.error('   Contact keys:', contact ? Object.keys(contact) : 'contact is null/undefined')
     }
+
+    // First-touch UTM / landing URL / referrer (validated server-side) as a note on the contact.
+    // Never fails the request.
+    await addAttributionNote(contactId, formData.get('attribution'), 'Website Survey form')
 
     return NextResponse.json({
       success: true,

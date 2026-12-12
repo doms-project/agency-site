@@ -4,6 +4,7 @@ import { useState, memo, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
+import { attributionPayload } from '@/lib/attribution'
 
 function GetStartedModal({ isOpen, onClose }) {
   const router = useRouter()
@@ -100,7 +101,8 @@ function GetStartedModal({ isOpen, onClose }) {
       const formattedData = {
         ...formData,
         preferredDate: formatLocalDate(formData.preferredDate),
-        preferredTime: formData.preferredTimeEastern // Send Eastern time to API
+        preferredTime: formData.preferredTimeEastern, // Send Eastern time to API
+        attribution: attributionPayload() // first-touch UTM / landing URL / referrer
       }
 
       const response = await fetch('/api/get-started', {

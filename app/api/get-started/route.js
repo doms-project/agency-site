@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { addContactNote, buildGetStartedNote, getStartedFields } from '@/lib/ghlGetStarted'
+import { cleanAttribution } from '@/lib/attribution'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 import { getSupabase, dbErrorSummary, isSupabaseConfigured } from '@/lib/supabase'
 import { generateReviewToken } from '@/lib/reviewTokens'
@@ -224,7 +225,8 @@ export async function POST(request) {
           timezone: tz,
           message,
           agreeToTerms,
-          bookingId: bookingRecord?.id
+          bookingId: bookingRecord?.id,
+          attribution: cleanAttribution(body.attribution) // first-touch UTM / landing URL / referrer
         }))
       } catch (error) {
         console.error('get-started: GHL note failed:', errorSummary(error))

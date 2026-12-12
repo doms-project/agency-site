@@ -6,6 +6,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Toaster } from 'sonner'
 import './globals.css'
 import WebVitals from './components/WebVitals'
+import AttributionCapture from '@/components/AttributionCapture'
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -109,6 +110,7 @@ export default function RootLayout({ children }) {
         />
         {/* Logo tilt is handled in page.jsx - removed duplicate handler to prevent conflicts */}
         <WebVitals />
+        <AttributionCapture />
         {children}
         <Analytics />
         <SpeedInsights />

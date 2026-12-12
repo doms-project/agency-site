@@ -10,6 +10,7 @@ import { pricingSectionHtml } from '@/sections/pricingSectionHtml'
 import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 import HeroRotatingHeadline from '@/components/HeroRotatingHeadline'
+import { attributionPayload } from '@/lib/attribution'
 import ServiceIntro from '@/components/ServiceIntro'
 import PartnerLogos from '@/components/PartnerLogos'
 import CrushSection from '@/components/CrushSection'
@@ -484,7 +485,8 @@ export default function Page() {
             websiteGoals,
             marketingBudget,
             message,
-            agreeToTerms
+            agreeToTerms,
+            attribution: attributionPayload() // first-touch UTM / landing URL / referrer
           })
         })
 

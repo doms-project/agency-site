@@ -2,6 +2,7 @@
 
 import { useState, useRef, memo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { attributionPayload } from '@/lib/attribution'
 
 function WebsiteSurveyModal({ isOpen, onClose }) {
   const router = useRouter()
@@ -269,38 +270,26 @@ function WebsiteSurveyModal({ isOpen, onClose }) {
         }
       })
 
-      console.log('📤 Submitting survey form...')
-      console.log('Form data:', {
-        ownerContact: formData.ownerContact,
-        businessName: formData.businessName,
-        email: formData.email,
-        phone: formData.phone,
-        websiteGoals: formData.websiteGoals,
-        functionalityNeeds: formData.functionalityNeeds
-      })
+      // First-touch UTM / landing URL / referrer (lib/attribution.js), as one JSON field.
+      formDataToSend.append('attribution', JSON.stringify(attributionPayload()))
 
       const response = await fetch('/api/survey', {
         method: 'POST',
         body: formDataToSend,
       })
 
-      console.log('📥 Response status:', response.status)
       const result = await response.json()
-      console.log('📥 Response data:', result)
 
       if (response.ok) {
-        console.log('✅ Survey submitted successfully!')
-        console.log('Contact ID:', result.contactId)
         router.push('/thank-you')
         onClose()
       } else {
-        console.error('❌ Submission failed:', result.error)
+        console.error('Survey submission failed:', response.status) // status only: no personal data
         alert(result.error || 'Something went wrong. Please try again.')
         setIsSubmitting(false)
       }
     } catch (error) {
-      console.error('❌ Submission error:', error)
-      console.error('Error details:', error.message, error.stack)
+      console.error('Survey submission error:', error?.name || 'Error') // no request data or response body
       alert('An error occurred. Please try again.')
       setIsSubmitting(false)
     }

@@ -2,6 +2,7 @@
 
 import { useState, memo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { attributionPayload } from '@/lib/attribution'
 
 function SEOServicesModal({ isOpen, onClose }) {
   const router = useRouter()
@@ -63,7 +64,7 @@ function SEOServicesModal({ isOpen, onClose }) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, attribution: attributionPayload() }), // + first-touch UTM / referrer
       })
 
       const result = await response.json()

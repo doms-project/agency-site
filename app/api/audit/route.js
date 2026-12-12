@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { HONEYPOT_FIELD, validateAudit } from '@/lib/auditForm'
+import { cleanAttribution, hasAttribution } from '@/lib/attribution'
 import {
   addAuditNote,
   auditFieldMap,
@@ -76,6 +77,16 @@ function attribution(raw) {
     const ref = new URL(String(raw.referrer || '').slice(0, 2000))
     if (/^https?:$/.test(ref.protocol)) out.referrer = `${ref.origin}${ref.pathname}`.slice(0, 500)
   } catch {}
+  // No UTMs on this /audit URL: use the visit's first page (site-wide, sessionStorage), validated
+  // and length-limited server-side. UTMs on the /audit URL itself always win.
+  if (!Object.keys(out.utm).length) {
+    const saved = cleanAttribution(raw.attribution)
+    if (hasAttribution(saved)) {
+      out.utm = saved.utm
+      out.landingUrl = saved.landingUrl || out.landingUrl
+      out.referrer = saved.referrer
+    }
+  }
   return out
 }
 

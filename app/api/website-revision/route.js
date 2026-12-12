@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity, uploadFileToGHL } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
+import { addAttributionNote } from '@/lib/ghlAttributionNote'
 import { generateReviewToken } from '@/lib/reviewTokens'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
@@ -98,6 +99,8 @@ export async function POST(request) {
     }
 
     // Prepare contact data with Website Revision tag
+    delete data.attribution // handled separately (addAttributionNote), never a HighLevel field
+
     const contactData = {
       ownerContact: data.name.trim(),
       email: data.email.trim(),
@@ -144,7 +147,9 @@ export async function POST(request) {
       source: 'Website Revision Form'
     }
 
-    // Create opportunity in GoHighLevel if contact was created
+    // Create opportunity in GoHighLevel if contact was created.
+    // Declared here so the review token below can use it; stays null if the opportunity failed.
+    let opportunityId = null
     if (contact && contact.id) {
       try {
         console.log('🎯 Attempting to create Website Revision opportunity in GHL...')
@@ -164,7 +169,7 @@ export async function POST(request) {
         console.log('   Opportunity ID:', opportunity?.id || 'N/A')
 
         // Store opportunity ID for token generation
-        const opportunityId = opportunity?.id
+        opportunityId = opportunity?.id || null
       } catch (error) {
         console.error('❌ Error creating opportunity in GHL:')
         console.error('   Error:', errorSummary(error))
@@ -173,11 +178,12 @@ export async function POST(request) {
     }
 
     // Generate review token for future feedback collection
+    // Only after a successful opportunity (and with the database configured); otherwise skipped cleanly.
     let reviewToken = null;
     try {
-      if (contact && opportunityId && isSupabaseConfigured()) {
+      if (contact?.id && opportunityId && isSupabaseConfigured()) {
         reviewToken = await generateReviewToken({
-          name: data.ownerContact || 'Website Revision Client',
+          name: data.name || data.ownerContact || 'Website Revision Client', // this form sends `name`
           email: data.email,
           phone: data.phone,
           projectId: opportunityId,
@@ -188,6 +194,10 @@ export async function POST(request) {
       console.error('⚠️ Failed to generate review token:', errorSummary(tokenError));
       // Don't fail the main request for this
     }
+
+    // First-touch UTM / landing URL / referrer (validated server-side) as a note on the contact.
+    // Never fails the request.
+    await addAttributionNote(contact?.id, formData.get('attribution'), 'Website Revision form')
 
     return NextResponse.json({
       success: true,

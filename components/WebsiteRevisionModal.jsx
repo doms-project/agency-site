@@ -2,6 +2,7 @@
 
 import { useState, useRef, memo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { attributionPayload } from '@/lib/attribution'
 
 function WebsiteRevisionModal({ isOpen, onClose }) {
   const router = useRouter()
@@ -128,6 +129,9 @@ function WebsiteRevisionModal({ isOpen, onClose }) {
           submitFormData.append(key, formData[key])
         }
       })
+
+      // First-touch UTM / landing URL / referrer (lib/attribution.js), as one JSON field.
+      submitFormData.append('attribution', JSON.stringify(attributionPayload()))
 
       // Add files
       formData.uploadedFiles.forEach((file, index) => {

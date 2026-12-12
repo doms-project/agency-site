@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { auditPage as copy } from '@/lib/siteCopy'
+import { attributionPayload } from '@/lib/attribution'
 import {
   FIELD_ORDER,
   HONEYPOT_FIELD,
@@ -111,6 +112,8 @@ export default function AuditForm({ initialPlan = '', initialStatus = 'idle' }) 
           // Attribution: the page URL (only plan/UTM parameters are kept server-side) and referrer.
           landingUrl: window.location.href,
           referrer: document.referrer,
+          // First page of the visit (sessionStorage); used when this /audit URL has no UTMs.
+          attribution: attributionPayload(),
         }),
       })
       const result = await response.json().catch(() => ({}))
