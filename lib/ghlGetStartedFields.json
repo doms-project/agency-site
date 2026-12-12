@@ -1,0 +1,35 @@
+{
+  "description": "HighLevel opportunity custom fields used by the Get Started form (app/api/get-started) and the admin booking sync (update-booking-status, update-booking-schedule). Keyed by internal name; read by lib/ghlGetStarted.js. Ids and keys only: nothing secret.",
+  "fields": {
+    "preferredDate": {
+      "id": "ZRYva72lDtQRfsNMIU3s",
+      "fieldKey": "opportunity.web_form_gs_preferred_date",
+      "name": "Web_Form_GS_Preferred_Date",
+      "model": "opportunity"
+    },
+    "preferredTime": {
+      "id": "ummuIBRoOGI4I9jvMhhC",
+      "fieldKey": "opportunity.web_form_gs_preferred_time",
+      "name": "Web_Form_GS_Preferred_Time",
+      "model": "opportunity"
+    },
+    "timezone": {
+      "id": "2NeB3pcHk8JqZGJQ8tmx",
+      "fieldKey": "opportunity.web_form_gs_timezone",
+      "name": "Web_Form_GS_Timezone",
+      "model": "opportunity"
+    },
+    "message": {
+      "id": "8MEJ3oDqqDXQC0EP8Fyy",
+      "fieldKey": "opportunity.web_form_gs_message",
+      "name": "Web_Form_GS_Message",
+      "model": "opportunity"
+    },
+    "bookingStatus": {
+      "id": "zA7HqKLillsm8pGrsdmD",
+      "fieldKey": "opportunity.web_form_gs_booking_status",
+      "name": "Web_Form_GS_Booking_Status",
+      "model": "opportunity"
+    }
+  }
+}

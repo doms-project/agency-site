@@ -1,4 +1,4 @@
-import { updateOpportunityCustomFields } from '@/lib/ghlIntegration'
+import { syncBookingStatus } from '@/lib/ghlGetStarted'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { getSupabase, dbErrorSummary, isSupabaseConfigured, supabaseUnavailable } from '@/lib/supabase'
 import { isAdminRequest, isSameOrigin, unauthorized } from '@/lib/adminSession'
@@ -49,7 +49,8 @@ export async function POST(request) {
     }
 
     try {
-      await updateOpportunityCustomFields(booking.ghl_opportunity_id, booking.contact_name, newStatus)
+      // Only the Booking Status field and the opportunity name; the opportunity's own status is kept.
+      await syncBookingStatus(booking.ghl_opportunity_id, booking.contact_name, newStatus)
     } catch (ghlError) {
       console.error('update-booking-status: GHL sync failed:', errorSummary(ghlError))
       return Response.json({

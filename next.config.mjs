@@ -9,9 +9,12 @@ const legacyCssFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // lib/ghlAudit.js reads this at runtime (fs), so ship it with the audit function.
+  // lib/ghlAudit.js and lib/ghlGetStarted.js read these at runtime (fs), so ship them with their functions.
   outputFileTracingIncludes: {
     '/api/audit': ['./lib/ghlAuditFields.json'],
+    '/api/get-started': ['./lib/ghlGetStartedFields.json'],
+    '/api/update-booking-status': ['./lib/ghlGetStartedFields.json'],
+    '/api/update-booking-schedule': ['./lib/ghlGetStartedFields.json'],
   },
   reactStrictMode: false, // Temporarily disabled to debug rendering issues
   images: {

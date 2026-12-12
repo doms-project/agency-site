@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
+import { addContactNote, buildGetStartedNote, getStartedFields } from '@/lib/ghlGetStarted'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 import { getSupabase, dbErrorSummary, isSupabaseConfigured } from '@/lib/supabase'
 import { generateReviewToken } from '@/lib/reviewTokens'
@@ -140,11 +141,8 @@ export async function POST(request) {
       businessName: '',
       businessAddress: '',
       source: 'Get Started Form',
-      tags: ['Get Started Form', 'Strategy Call', 'New Lead'],
-      // Add scheduling info for GHL custom fields
-      preferredDate,
-      preferredTime,
-      timezone: tz
+      tags: ['Get Started Form', 'Strategy Call', 'New Lead']
+      // Scheduling details go on the opportunity (fields by id) and in the contact note, not on the contact.
     }
 
     let contact
@@ -158,25 +156,21 @@ export async function POST(request) {
       )
     }
 
-    // 2. HighLevel opportunity (optional: the contact already exists).
-    // Note: Using GS-specific field names to map to GHL fields with GS_ prefix
+    // 2. HighLevel opportunity (optional: the contact already exists). The Get Started answers go in
+    //    its custom fields by id (lib/ghlGetStartedFields.json); nothing else is filled from this form.
+    const gsMessage = message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`
     let opportunity = null
     if (contact?.id) {
       const opportunityData = {
-        businessName: 'Strategy Call Request',
-        ownerContact: contactName,
-        email: email,
-        phone: phone,
-        businessAddress: '',
-        websiteUrl: '',
-        message: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
-        // GS-specific field mapping for GHL custom field
-        gsMessage: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
-        gsPreferredDate: preferredDate,
-        gsPreferredTime: preferredTime,
-        gsTimezone: tz,
-        gsBookingStatus: 'pending',
-        source: 'Get Started Form'
+        ownerContact: contactName, // opportunity name: "Strategy Call - <name>"
+        source: 'Get Started Form',
+        customFieldsById: getStartedFields({
+          preferredDate,
+          preferredTime,
+          timezone: tz,
+          message: gsMessage,
+          bookingStatus: 'pending'
+        })
       }
       try {
         // Use different stage ID for Get Started form (if set in env)
@@ -220,7 +214,24 @@ export async function POST(request) {
       console.error('get-started: booking insert error:', errorSummary(error))
     }
 
-    // 4. Review token for later feedback (needs the booking; non-blocking).
+    // 4. One readable note on the contact (after the opportunity and the booking, so it can carry the
+    //    booking id). A note failure is logged and does not fail the request.
+    if (contact?.id) {
+      try {
+        await addContactNote(contact.id, buildGetStartedNote({
+          preferredDate,
+          preferredTime,
+          timezone: tz,
+          message,
+          agreeToTerms,
+          bookingId: bookingRecord?.id
+        }))
+      } catch (error) {
+        console.error('get-started: GHL note failed:', errorSummary(error))
+      }
+    }
+
+    // 5. Review token for later feedback (needs the booking; non-blocking).
     let reviewToken = null
     if (bookingRecord) {
       try {
