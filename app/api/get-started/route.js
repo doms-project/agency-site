@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
-import { supabase } from '@/lib/supabase'
+import { getSupabase, dbErrorSummary, isSupabaseConfigured } from '@/lib/supabase'
 import { generateReviewToken } from '@/lib/reviewTokens'
+
+// Don't let a slow database hold up the visitor's submission.
+const SUPABASE_TIMEOUT_MS = 5000
 
 export async function POST(request) {
   try {
@@ -85,7 +89,7 @@ export async function POST(request) {
         }
       }
     } catch (error) {
-      console.error('Time validation error:', error)
+      console.error('Time validation error:', errorSummary(error))
       // Continue with booking if time validation fails (don't block legitimate bookings)
     }
 
@@ -125,53 +129,12 @@ export async function POST(request) {
 
     // Format phone number to E.164 format
     const formattedPhone = formatPhoneNumber(phone)
+    const contactName = `${firstName} ${lastName || ''}`.trim()
+    const tz = timezone || 'America/New_York'
 
-    // Create booking record in Supabase first
-    let bookingRecord
-    try {
-      console.log('📅 Creating booking record in Supabase...')
-      console.log('   Date:', preferredDate)
-      console.log('   Time:', preferredTime)
-      console.log('   Timezone:', timezone || 'Auto-detected')
-
-      const { data: booking, error: bookingError } = await supabase
-        .from('strategy_calls')
-        .insert({
-          contact_name: `${firstName} ${lastName || ''}`.trim(),
-          contact_email: email.trim(),
-          contact_phone: formattedPhone,
-          preferred_date: preferredDate,
-          preferred_time: preferredTime,
-          timezone: timezone || 'America/New_York',
-          notes: message || 'Strategy consultation requested via website form (includes 2-day follow-up buffer)',
-          status: 'pending',
-          duration: 30 // 30-minute consultation
-        })
-        .select()
-        .single()
-
-      if (bookingError) {
-        console.error('❌ Booking creation error:', bookingError)
-        return NextResponse.json(
-          { error: 'Failed to create booking record. Please try again.' },
-          { status: 500 }
-        )
-      }
-
-      bookingRecord = booking
-      console.log('✅ Booking created successfully!')
-      console.log('   Booking ID:', bookingRecord.id)
-    } catch (error) {
-      console.error('❌ Supabase booking error:', error)
-      return NextResponse.json(
-        { error: 'Database connection error. Please try again.' },
-        { status: 500 }
-      )
-    }
-
-    // Prepare contact data with Strategy Call tag
+    // 1. HighLevel contact first: this is the lead. If it fails, the submission fails.
     const contactData = {
-      ownerContact: `${firstName} ${lastName || ''}`.trim(),
+      ownerContact: contactName,
       email: email.trim(),
       phone: formattedPhone,
       businessName: '',
@@ -181,125 +144,96 @@ export async function POST(request) {
       // Add scheduling info for GHL custom fields
       preferredDate,
       preferredTime,
-      timezone: timezone || 'America/New_York'
+      timezone: tz
     }
 
-    // Create contact in GoHighLevel
     let contact
     try {
-      console.log('📞 Attempting to create Get Started contact in GHL...')
-      console.log('   Name:', contactData.ownerContact)
-      console.log('   Email:', contactData.email)
-      console.log('   Phone:', contactData.phone)
-
       contact = await createContact(contactData)
-
-      console.log('✅ Contact created successfully!')
-      console.log('   Contact ID:', contact?.id)
-
-      // Update Supabase booking with GHL contact ID
-      if (contact?.id && bookingRecord?.id) {
-        try {
-          console.log('🔗 Linking booking to GHL contact...')
-          const { error: updateError } = await supabase
-            .from('strategy_calls')
-            .update({ ghl_contact_id: contact.id })
-            .eq('id', bookingRecord.id)
-
-          if (updateError) {
-            console.error('⚠️  Failed to link booking to contact:', updateError)
-          } else {
-            console.log('✅ Booking linked to contact successfully!')
-          }
-        } catch (linkError) {
-          console.error('⚠️  Error linking booking to contact:', linkError)
-          // Don't fail the whole request for this
-        }
-      }
     } catch (error) {
-      console.error('❌ Error creating contact in GHL:')
-      console.error('   Error:', error.message)
-      console.error('   Stack:', error.stack)
-      if (error.response) {
-        console.error('   Response:', error.response)
-      }
+      console.error('get-started: GHL contact creation failed:', errorSummary(error))
       return NextResponse.json(
-        { error: `Failed to create contact: ${error.message}` },
+        { error: 'We could not submit your request. Please try again.' },
         { status: 500 }
       )
     }
 
-    // Prepare opportunity data
+    // 2. HighLevel opportunity (optional: the contact already exists).
     // Note: Using GS-specific field names to map to GHL fields with GS_ prefix
-    const opportunityData = {
-      businessName: 'Strategy Call Request',
-      ownerContact: contactData.ownerContact,
-      email: email,
-      phone: phone,
-      businessAddress: '',
-      websiteUrl: '',
-      message: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
-      // GS-specific field mapping for GHL custom field
-      gsMessage: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
-      gsPreferredDate: preferredDate,
-      gsPreferredTime: preferredTime,
-      gsTimezone: timezone || 'America/New_York',
-      gsBookingStatus: bookingRecord?.status || 'pending',
-      source: 'Get Started Form'
-    }
-
-    // Create opportunity in GoHighLevel if contact was created
-    if (contact && contact.id) {
+    let opportunity = null
+    if (contact?.id) {
+      const opportunityData = {
+        businessName: 'Strategy Call Request',
+        ownerContact: contactName,
+        email: email,
+        phone: phone,
+        businessAddress: '',
+        websiteUrl: '',
+        message: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
+        // GS-specific field mapping for GHL custom field
+        gsMessage: message || `Get Started Form Submission - Agreed to Terms: ${agreeToTerms ? 'Yes' : 'No'}`,
+        gsPreferredDate: preferredDate,
+        gsPreferredTime: preferredTime,
+        gsTimezone: tz,
+        gsBookingStatus: 'pending',
+        source: 'Get Started Form'
+      }
       try {
-        console.log('🎯 Attempting to create Get Started opportunity in GHL...')
-        console.log('   Contact ID:', contact.id)
         // Use different stage ID for Get Started form (if set in env)
         const stageId = process.env.GHL_STAGE_ID_GET_STARTED || process.env.GHL_STAGE_ID_OTHER_FORMS || null
-        const opportunity = await createOpportunity(contact.id, opportunityData, [], null, stageId)
-        console.log('✅ Opportunity created successfully!')
-        console.log('   Opportunity ID:', opportunity?.id || 'N/A')
-
-        // Store the GHL opportunity ID for future updates
-        if (opportunity?.id) {
-          try {
-            console.log('🔗 Storing GHL opportunity ID...')
-            const { error: updateError } = await supabase
-              .from('strategy_calls')
-              .update({ ghl_opportunity_id: opportunity.id })
-              .eq('id', bookingRecord.id)
-
-            if (updateError) {
-              console.error('⚠️ Failed to store opportunity ID:', updateError)
-            } else {
-              console.log('✅ Opportunity ID stored successfully!')
-            }
-          } catch (linkError) {
-            console.error('⚠️ Error storing opportunity ID:', linkError)
-          }
-        }
+        opportunity = await createOpportunity(contact.id, opportunityData, [], null, stageId)
       } catch (error) {
-        console.error('❌ Error creating opportunity in GHL:')
-        console.error('   Error Message:', error.message)
-        // Continue even if opportunity creation fails
+        console.error('get-started: GHL opportunity creation failed:', errorSummary(error))
       }
     }
 
-    // Generate review token for future feedback collection
-    let reviewToken = null;
-    try {
-      if (contact && bookingRecord) {
+    // 3. Booking record in Supabase. Non-blocking: the lead is already in HighLevel, so a
+    //    database problem is logged (without personal data) and the visitor still succeeds.
+    let bookingRecord = null
+    if (!isSupabaseConfigured()) {
+      console.warn('get-started: Supabase not configured, booking not saved (lead is in HighLevel)')
+    } else try {
+      const { data, error } = await getSupabase()
+        .from('strategy_calls')
+        .insert({
+          contact_name: contactName,
+          contact_email: email.trim(),
+          contact_phone: formattedPhone,
+          preferred_date: preferredDate,
+          preferred_time: preferredTime,
+          timezone: tz,
+          notes: message || 'Strategy consultation requested via website form (includes 2-day follow-up buffer)',
+          status: 'pending',
+          duration: 30, // 30-minute consultation
+          ghl_contact_id: contact?.id || null,
+          ghl_opportunity_id: opportunity?.id || null
+        })
+        .select('id')
+        .abortSignal(AbortSignal.timeout(SUPABASE_TIMEOUT_MS))
+        .single()
+      if (error) {
+        console.error('get-started: booking insert failed:', dbErrorSummary(error))
+      } else {
+        bookingRecord = data
+      }
+    } catch (error) {
+      console.error('get-started: booking insert error:', errorSummary(error))
+    }
+
+    // 4. Review token for later feedback (needs the booking; non-blocking).
+    let reviewToken = null
+    if (bookingRecord) {
+      try {
         reviewToken = await generateReviewToken({
-          name: `${firstName} ${lastName || ''}`.trim(),
+          name: contactName,
           email: email,
           phone: formattedPhone,
           projectId: bookingRecord.id,
           projectType: 'strategy-call'
-        });
-        console.log('✅ Review token generated for strategy call:', reviewToken.token);
+        })
+      } catch (error) {
+        console.error('get-started: review token failed:', dbErrorSummary(error))
       }
-    } catch (tokenError) {
-      console.error('⚠️ Failed to generate review token:', tokenError);
-      // Don't fail the main request for this
     }
 
     return NextResponse.json({
@@ -310,15 +244,14 @@ export async function POST(request) {
       reviewToken: reviewToken?.token || null,
       scheduledDate: preferredDate,
       scheduledTime: preferredTime,
-      timezone: timezone || 'America/New_York'
+      timezone: tz
     })
   } catch (error) {
-    console.error('Get Started submission error:', error)
-    
+    console.error('Get Started submission error:', errorSummary(error))
+
     return NextResponse.json(
-      { error: error.message || 'An error occurred while processing your submission. Please try again.' },
+      { error: 'An error occurred while processing your submission. Please try again.' },
       { status: 500 }
     )
   }
 }
-

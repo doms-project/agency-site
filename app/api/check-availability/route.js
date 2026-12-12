@@ -1,4 +1,9 @@
-import { supabase, supabaseAdmin } from '@/lib/supabase'
+import { getSupabase, dbErrorSummary, isSupabaseConfigured, supabaseUnavailable } from '@/lib/supabase'
+import { errorSummary } from '@/lib/utils/logSafe'
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Call duration in minutes (should match your form setting)
 const CALL_DURATION_MINUTES = 30
@@ -32,7 +37,7 @@ const easternTimeToUserTimezone = (easternTime24, userTimezone) => {
       hour12: false
     })
   } catch (error) {
-    console.error('Error converting Eastern time to user timezone:', error)
+    console.error('Error converting Eastern time to user timezone:', errorSummary(error))
     return easternTime24 // Fallback to Eastern time
   }
 }
@@ -50,18 +55,29 @@ const utcTimeToUserTimezone = (utcTime24, userTimezone) => {
       hour12: false
     })
   } catch (error) {
-    console.error('Error converting timezone:', error)
+    console.error('Error converting timezone:', errorSummary(error))
     return utcTime24 // Fallback
   }
 }
 
 export async function POST(request) {
+  if (!isSupabaseConfigured()) return supabaseUnavailable()
   try {
     const { date, time, checkAllTimes, checkSingleTime, timezone, excludeBookingId } = await request.json()
 
 
     if (!date) {
       return Response.json({ message: 'Date is required' }, { status: 400 })
+    }
+    // date and excludeBookingId go into database filters: accept only well-formed values.
+    if (typeof date !== 'string' || !DATE_RE.test(date) || Number.isNaN(Date.parse(date))) {
+      return Response.json({ message: 'Invalid date' }, { status: 400 })
+    }
+    if (time && (typeof time !== 'string' || !TIME_RE.test(time))) {
+      return Response.json({ message: 'Invalid time' }, { status: 400 })
+    }
+    if (excludeBookingId && (typeof excludeBookingId !== 'string' || !UUID_RE.test(excludeBookingId))) {
+      return Response.json({ message: 'Invalid booking id' }, { status: 400 })
     }
 
     if (checkAllTimes) {
@@ -78,8 +94,6 @@ export async function POST(request) {
           displayTime: timezone ? easternTimeToUserTimezone(easternTime, timezone) : easternTime,
           available: true // All slots available since the day is available
         }))
-
-        console.log(`Returning ${availabilityResults.length} time slots for consultation day ${date}`)
 
         return Response.json({
           date,
@@ -124,7 +138,7 @@ export async function POST(request) {
     }
 
   } catch (error) {
-    console.error('API error:', error)
+    console.error('check-availability error:', errorSummary(error))
     return Response.json({ message: 'Internal server error' }, { status: 500 })
   }
 }
@@ -142,7 +156,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
     bufferDay2.setDate(bufferDay2.getDate() + 2)
 
     // FORWARD CHECK: Check for any existing bookings in the 3-day block this booking would create
-    let forwardQuery = supabaseAdmin
+    let forwardQuery = getSupabase()
       .from('strategy_calls')
       .select('preferred_date, preferred_time')
       .in('status', ['pending', 'confirmed'])
@@ -154,7 +168,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
 
     const { data: forwardBookings, error: forwardError } = await forwardQuery
     if (forwardError) {
-      console.error('Database query error (forward):', forwardError)
+      console.error('Database query error (forward):', dbErrorSummary(forwardError))
       return { available: false, reason: 'Database error' }
     }
 
@@ -165,7 +179,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
     const backwardDay2 = new Date(consultationDateObj)
     backwardDay2.setDate(backwardDay2.getDate() - 2)
 
-    let backwardQuery = supabaseAdmin
+    let backwardQuery = getSupabase()
       .from('strategy_calls')
       .select('preferred_date, preferred_time')
       .in('status', ['pending', 'confirmed'])
@@ -177,7 +191,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
 
     const { data: backwardBookings, error: backwardError } = await backwardQuery
     if (backwardError) {
-      console.error('Database query error (backward):', backwardError)
+      console.error('Database query error (backward):', dbErrorSummary(backwardError))
       return { available: false, reason: 'Database error' }
     }
 
@@ -203,7 +217,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
     return { available: true, reason: null, nextAvailableDate: null }
 
   } catch (error) {
-    console.error('Consultation day availability check error:', error)
+    console.error('Consultation day availability check error:', errorSummary(error))
     return { available: false, reason: 'System error' }
   }
 }
@@ -212,7 +226,7 @@ async function checkConsultationDayAvailability(consultationDate, excludeBooking
 async function checkSpecificTimeSlot(date, startTime, excludeBookingId = null) {
   try {
     // Get all existing bookings for this specific date (excluding the specified booking if provided)
-    let query = supabaseAdmin
+    let query = getSupabase()
       .from('strategy_calls')
       .select('preferred_time, duration')
       .eq('preferred_date', date)
@@ -225,7 +239,7 @@ async function checkSpecificTimeSlot(date, startTime, excludeBookingId = null) {
     const { data: existingBookings, error } = await query
 
     if (error) {
-      console.error('Database query error:', error)
+      console.error('Database query error:', dbErrorSummary(error))
       return { available: false, conflictReason: 'Database error' }
     }
 
@@ -265,7 +279,7 @@ async function checkSpecificTimeSlot(date, startTime, excludeBookingId = null) {
     return { available: true, conflictReason: null }
 
   } catch (error) {
-    console.error('Specific time slot check error:', error)
+    console.error('Specific time slot check error:', errorSummary(error))
     return { available: false, conflictReason: 'System error' }
   }
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { errorSummary } from '@/lib/utils/logSafe'
 import { validateReviewToken, markTokenUsed } from '@/lib/reviewTokens';
 import { processNegativeReview } from '@/lib/reviewProcessor';
-import { supabase } from '@/lib/supabase';
+import { getSupabase, dbErrorSummary, isSupabaseConfigured, supabaseUnavailable } from '@/lib/supabase';
 
 export async function POST(request) {
   try {
@@ -30,8 +31,13 @@ export async function POST(request) {
       );
     }
 
+    const isGeneralFeedback = token === 'feedback';
+    const dbReady = isSupabaseConfigured();
+    // Real review tokens live in the database; without it they cannot be checked.
+    if (!isGeneralFeedback && !dbReady) return supabaseUnavailable();
+
     let tokenData = null;
-    if (token === 'feedback') {
+    if (isGeneralFeedback) {
       // For general feedback reviews, create a mock token data
       tokenData = {
         id: `feedback-${Date.now()}`,
@@ -56,12 +62,15 @@ export async function POST(request) {
     });
 
     // Mark token as used (only for real tokens)
-    if (token !== 'anonymous') {
+    if (!isGeneralFeedback) {
       await markTokenUsed(token);
     }
 
-    // Save submission record (for all reviews - analytics & tracking)
-    await supabase.from('review_submissions').insert({
+    // Save submission record (for all reviews - analytics & tracking). Non-blocking: the review
+    // is already in HighLevel, so a database problem is only logged (without personal data).
+    const { error: insertError } = !dbReady
+      ? { error: { message: 'Supabase not configured, submission not saved' } }
+      : await getSupabase().from('review_submissions').insert({
       token_id: tokenData.id,
       rating,
       feedback: message,
@@ -75,6 +84,9 @@ export async function POST(request) {
       project_type: tokenData.project_type,
       project_id: tokenData.project_id
     });
+    if (insertError) {
+      console.error('reviews/feedback: submission insert failed:', dbErrorSummary(insertError));
+    }
 
     return NextResponse.json({
       success: true,
@@ -83,7 +95,7 @@ export async function POST(request) {
     });
 
   } catch (error) {
-    console.error('Feedback submission error:', error);
+    console.error('Feedback submission error:', errorSummary(error));
 
     if (error.message.includes('Invalid or expired review token')) {
       return NextResponse.json(

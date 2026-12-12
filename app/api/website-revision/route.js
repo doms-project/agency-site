@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
+import { errorSummary } from '@/lib/utils/logSafe'
 import { createContact, createOpportunity, uploadFileToGHL } from '@/lib/ghlIntegration'
 import { formatPhoneNumber } from '@/lib/utils/phoneFormatter'
 import { generateReviewToken } from '@/lib/reviewTokens'
+import { isSupabaseConfigured } from '@/lib/supabase'
 
 export async function POST(request) {
   try {
@@ -17,7 +19,7 @@ export async function POST(request) {
       const isFile = (value instanceof File) || (value instanceof Blob && value.size > 0 && value.type)
       
       if (isFile && value.size > 0) {
-        console.log(`📁 File detected: ${key}, name: ${value.name || 'unnamed'}, size: ${value.size}, type: ${value.type}`)
+        console.log(`📁 File detected: ${key}, size: ${value.size}, type: ${value.type}`)
         // Handle file uploads (all files go to the same array for Website Revision)
         files.push(value)
       } else {
@@ -68,19 +70,17 @@ export async function POST(request) {
             const arrayBuffer = await file.arrayBuffer()
             const buffer = Buffer.from(arrayBuffer)
             
-            console.log(`📤 Uploading file: ${file.name || 'file'}, size: ${file.size}, type: ${file.type || 'unknown'}`)
+            console.log(`📤 Uploading file, size: ${file.size}, type: ${file.type || 'unknown'}`)
             const fileUrl = await uploadFileToGHL(buffer, file.name || 'file.png', file.type || 'application/octet-stream')
-            console.log(`📁 File upload result: ${fileUrl}`)
             
             if (fileUrl && fileUrl.startsWith('http')) {
               fileUrls.push({ url: fileUrl, name: file.name || 'file', type: 'file' })
-              console.log(`   ✅ File successfully uploaded to GHL: ${fileUrl}`)
+              console.log(`   ✅ File successfully uploaded to GHL`)
             } else {
-              console.warn(`   ⚠️  File upload returned invalid URL: ${fileUrl}`)
+              console.warn(`   ⚠️  File upload returned an invalid URL`)
             }
           } catch (error) {
-            console.error(`❌ Error uploading file ${file.name}:`, error.message)
-            console.error(`   Stack:`, error.stack)
+            console.error(`❌ Error uploading a file:`, errorSummary(error))
             // Continue even if file upload fails - don't block form submission
           }
         }
@@ -89,7 +89,7 @@ export async function POST(request) {
     
     console.log(`📁 Total files uploaded: ${fileUrls.length}`)
     if (fileUrls.length > 0) {
-      console.log('   ✅ File URLs successfully uploaded:', JSON.stringify(fileUrls, null, 2))
+      console.log(`   ✅ ${fileUrls.length} file URL(s) uploaded`)
     } else {
       console.log('   ⚠️  No files were successfully uploaded to GHL')
       if (files.length > 0) {
@@ -112,9 +112,6 @@ export async function POST(request) {
     let contact
     try {
       console.log('📞 Attempting to create Website Revision contact in GHL...')
-      console.log('   Name:', contactData.ownerContact)
-      console.log('   Email:', contactData.email)
-      console.log('   Phone:', contactData.phone)
       
       contact = await createContact(contactData)
       
@@ -122,11 +119,7 @@ export async function POST(request) {
       console.log('   Contact ID:', contact?.id)
     } catch (error) {
       console.error('❌ Error creating contact in GHL:')
-      console.error('   Error:', error.message)
-      console.error('   Stack:', error.stack)
-      if (error.response) {
-        console.error('   Response:', error.response)
-      }
+      console.error('   Error:', errorSummary(error))
       return NextResponse.json(
         { error: `Failed to create contact: ${error.message}` },
         { status: 500 }
@@ -161,7 +154,6 @@ export async function POST(request) {
         console.log('   Source:', opportunityData.source)
         console.log('   📁 File URLs being passed to opportunity:', fileUrls.length, 'files')
         if (fileUrls.length > 0) {
-          console.log('   File URLs details:', JSON.stringify(fileUrls, null, 2))
         } else {
           console.log('   ⚠️  WARNING: No file URLs to pass to opportunity!')
         }
@@ -175,8 +167,7 @@ export async function POST(request) {
         const opportunityId = opportunity?.id
       } catch (error) {
         console.error('❌ Error creating opportunity in GHL:')
-        console.error('   Error Message:', error.message)
-        console.error('   Error Stack:', error.stack)
+        console.error('   Error:', errorSummary(error))
         // Continue even if opportunity creation fails
       }
     }
@@ -184,7 +175,7 @@ export async function POST(request) {
     // Generate review token for future feedback collection
     let reviewToken = null;
     try {
-      if (contact && opportunityId) {
+      if (contact && opportunityId && isSupabaseConfigured()) {
         reviewToken = await generateReviewToken({
           name: data.ownerContact || 'Website Revision Client',
           email: data.email,
@@ -192,10 +183,9 @@ export async function POST(request) {
           projectId: opportunityId,
           projectType: 'website-revision'
         });
-        console.log('✅ Review token generated for website revision:', reviewToken.token);
       }
     } catch (tokenError) {
-      console.error('⚠️ Failed to generate review token:', tokenError);
+      console.error('⚠️ Failed to generate review token:', errorSummary(tokenError));
       // Don't fail the main request for this
     }
 
@@ -207,7 +197,7 @@ export async function POST(request) {
       ghlFileUrls: fileUrls.map(f => f.url || f.name).filter(Boolean)
     })
   } catch (error) {
-    console.error('Website Revision submission error:', error)
+    console.error('Website Revision submission error:', errorSummary(error))
     
     return NextResponse.json(
       { error: error.message || 'An error occurred while processing your submission. Please try again.' },

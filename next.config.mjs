@@ -9,6 +9,10 @@ const legacyCssFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // lib/ghlAudit.js reads this at runtime (fs), so ship it with the audit function.
+  outputFileTracingIncludes: {
+    '/api/audit': ['./lib/ghlAuditFields.json'],
+  },
   reactStrictMode: false, // Temporarily disabled to debug rendering issues
   images: {
     remotePatterns: [
@@ -29,7 +33,9 @@ const nextConfig = {
   // Optimize production builds
   // Enable compiler optimizations
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    // Production keeps console.error / console.warn so failures show in Vercel logs.
+    // Those lines must stay free of personal data: use errorSummary() from lib/utils/logSafe.js.
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
   // Experimental features for better performance
   experimental: {
@@ -59,11 +65,15 @@ const nextConfig = {
       contact: '/',
       approach: '/',
     }
-    return Object.entries(sections).map(([slug, destination]) => ({
-      source: `/${slug}`,
-      destination,
-      permanent: false,
-    }))
+    return [
+      ...Object.entries(sections).map(([slug, destination]) => ({
+        source: `/${slug}`,
+        destination,
+        permanent: false,
+      })),
+      // The admin area has one page; middleware.js sends signed-out visitors on to /admin/login.
+      { source: '/admin', destination: '/admin/bookings', permanent: false },
+    ]
   },
   async rewrites() {
     return legacyCssFiles.map((file) => ({

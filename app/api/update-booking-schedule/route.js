@@ -1,120 +1,70 @@
 import { updateOpportunitySchedule } from '@/lib/ghlIntegration'
-import { supabase, supabaseAdmin } from '@/lib/supabase'
+import { errorSummary } from '@/lib/utils/logSafe'
+import { getSupabase, dbErrorSummary, isSupabaseConfigured, supabaseUnavailable } from '@/lib/supabase'
+import { isAdminRequest, isSameOrigin, unauthorized } from '@/lib/adminSession'
 
+export const dynamic = 'force-dynamic'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/
+
+// Admin only (middleware checks too; this is the second check).
+// Admin rescheduling deliberately skips the availability check so overrides are possible.
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
+  if (!isSameOrigin(request)) return Response.json({ success: false, error: 'Forbidden' }, { status: 403 })
+  if (!isSupabaseConfigured()) return supabaseUnavailable()
+
   try {
-    const { bookingId, newDate, newTime } = await request.json()
+    const { bookingId, newDate, newTime } = await request.json().catch(() => ({}))
 
-    console.log('🔄 Server-side booking schedule update requested')
-    console.log('   Booking ID:', bookingId)
-    console.log('   New Date:', newDate)
-    console.log('   New Time:', newTime)
-
-    if (!bookingId || !newDate || !newTime) {
-      return Response.json(
-        { success: false, error: 'Missing bookingId, newDate, or newTime' },
-        { status: 400 }
-      )
+    if (typeof bookingId !== 'string' || !UUID_RE.test(bookingId)) {
+      return Response.json({ success: false, error: 'Invalid bookingId' }, { status: 400 })
+    }
+    if (typeof newDate !== 'string' || !DATE_RE.test(newDate) || Number.isNaN(Date.parse(newDate))) {
+      return Response.json({ success: false, error: 'Invalid newDate (YYYY-MM-DD)' }, { status: 400 })
+    }
+    if (typeof newTime !== 'string' || !TIME_RE.test(newTime)) {
+      return Response.json({ success: false, error: 'Invalid newTime (HH:MM)' }, { status: 400 })
     }
 
-    // Get current booking details to compare with new date/time
-    console.log('🔍 Getting current booking details...')
-    const { data: currentBooking, error: fetchError } = await supabaseAdmin
+    const { data: booking, error: updateError } = await getSupabase()
       .from('strategy_calls')
-      .select('preferred_date, preferred_time')
+      .update({ preferred_date: newDate, preferred_time: newTime })
       .eq('id', bookingId)
-      .single()
-
-    if (fetchError) {
-      console.error('❌ Failed to fetch current booking:', fetchError)
-      return Response.json(
-        { success: false, error: 'Failed to fetch current booking details' },
-        { status: 500 }
-      )
-    }
-
-    console.log('📋 Current booking:', currentBooking)
-
-    // Skip availability check if date/time hasn't changed
-    if (currentBooking.preferred_date === newDate && currentBooking.preferred_time === newTime) {
-      console.log('✅ Same date/time - skipping availability check (no conflict with self)')
-    } else {
-      // NOTE: Admin rescheduling bypasses availability check to allow overrides
-      console.log('⚠️ Admin rescheduling - bypassing availability check to allow schedule overrides')
-    }
-
-    // Get full current booking details for GHL sync (we already have basic details)
-    console.log('🔍 Getting full current booking details for GHL sync...')
-    const { data: fullCurrentBooking, error: fullFetchError } = await supabaseAdmin
-      .from('strategy_calls')
-      .select('ghl_opportunity_id, contact_name, preferred_date, preferred_time')
-      .eq('id', bookingId)
-      .single()
-
-    if (fullFetchError) {
-      console.error('❌ Failed to fetch full current booking:', fullFetchError)
-      return Response.json(
-        { success: false, error: 'Failed to fetch current booking details' },
-        { status: 500 }
-      )
-    }
-
-    console.log('📋 Full current booking:', fullCurrentBooking)
-
-    // Update Supabase schedule
-    console.log('📝 Updating Supabase schedule...')
-    const { error: updateError } = await supabaseAdmin
-      .from('strategy_calls')
-      .update({
-        preferred_date: newDate,
-        preferred_time: newTime,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', bookingId)
+      .select('id, ghl_opportunity_id')
+      .maybeSingle()
 
     if (updateError) {
-      console.error('❌ Supabase update failed:', updateError)
-      return Response.json(
-        { success: false, error: 'Failed to update schedule in database' },
-        { status: 500 }
-      )
+      console.error('update-booking-schedule: update failed:', dbErrorSummary(updateError))
+      return Response.json({ success: false, error: 'Failed to update schedule in database' }, { status: 500 })
+    }
+    if (!booking) {
+      return Response.json({ success: false, error: 'Booking not found' }, { status: 404 })
     }
 
-    console.log('✅ Supabase schedule updated successfully')
-
-    // Sync new schedule to GHL opportunity (optional)
     let ghlSynced = false
-    if (fullCurrentBooking?.ghl_opportunity_id) {
-      console.log('🔄 Syncing new schedule to GHL opportunity:', fullCurrentBooking.ghl_opportunity_id)
-
+    if (booking.ghl_opportunity_id) {
       try {
-        await updateOpportunitySchedule(fullCurrentBooking.ghl_opportunity_id, newDate, newTime)
-        console.log('✅ GHL opportunity schedule synced successfully')
+        await updateOpportunitySchedule(booking.ghl_opportunity_id, newDate, newTime)
         ghlSynced = true
       } catch (ghlError) {
-        console.error('⚠️ GHL schedule sync failed:', ghlError)
-        // Don't fail - GHL sync is optional
-        ghlSynced = false
+        console.error('update-booking-schedule: GHL sync failed:', errorSummary(ghlError))
       }
-    } else {
-      console.log('⚠️ No GHL opportunity ID found for booking:', bookingId)
     }
 
-    console.log('🎉 Booking schedule update completed successfully')
     return Response.json({
       success: true,
       message: ghlSynced ? 'Schedule updated successfully' : 'Schedule updated (GHL sync skipped)',
       supabaseUpdated: true,
-      ghlSynced: ghlSynced,
-      newDate: newDate,
-      newTime: newTime
+      ghlSynced,
+      newDate,
+      newTime
     })
 
   } catch (error) {
-    console.error('❌ Server error in booking schedule update:', error)
-    return Response.json(
-      { success: false, error: 'Internal server error' },
-      { status: 500 }
-    )
+    console.error('update-booking-schedule error:', errorSummary(error))
+    return Response.json({ success: false, error: 'Internal server error' }, { status: 500 })
   }
 }

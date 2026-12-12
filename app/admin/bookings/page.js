@@ -1,75 +1,45 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { supabase, supabaseAdmin } from '@/lib/supabase'
 import { toast } from 'sonner'
+
+// Access is enforced on the server (middleware.js + each API route). This page only talks to
+// the admin API routes; it never touches the database or holds the password.
+const LOGIN_URL = '/admin/login?next=/admin/bookings'
 
 export default function AdminBookings() {
   const [bookings, setBookings] = useState([])
   const [allBookings, setAllBookings] = useState([]) // Keep full dataset for accurate counts
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all') // all, pending, confirmed, cancelled, completed
-  const [supabaseError, setSupabaseError] = useState(null)
-  const [renderKey, setRenderKey] = useState(0) // Force re-renders when needed
-
-  // Simple password protection with localStorage persistence
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [password, setPassword] = useState('')
-  const [loginError, setLoginError] = useState('')
+  const [loadError, setLoadError] = useState(null)
   const [updatingBookingId, setUpdatingBookingId] = useState(null) // Track which booking is being updated
   const [editingBookingId, setEditingBookingId] = useState(null) // Track which booking is being edited
   const [editFormData, setEditFormData] = useState({ date: '', time: '' }) // Edit form data
-  const [loginLoading, setLoginLoading] = useState(false) // Track login submission
-  const ADMIN_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || 'admin123' // Change this!
 
-  // Debug logging
-  console.log('AdminBookings render:', {
-    isAuthenticated,
-    loading,
-    supabaseError: !!supabaseError,
-    allBookingsCount: allBookings.length,
-    bookingsCount: bookings.length,
-    currentFilter: filter
-  })
-  console.log('Current bookings in state:', bookings.map(b => ({ id: b.id, status: b.status })))
-  console.log('All bookings in state:', allBookings.map(b => ({ id: b.id, status: b.status })))
+  // Session expired or missing: back to the login page.
+  const goToLogin = () => window.location.replace(LOGIN_URL)
 
-  // Check for existing authentication on component mount (only for React Strict Mode remounts)
-  useEffect(() => {
-    console.log('useEffect: checking authentication')
-    const authStatus = localStorage.getItem('adminAuthenticated')
-    const authTimestamp = localStorage.getItem('adminAuthTimestamp')
-    console.log('localStorage values:', { authStatus, authTimestamp })
-
-    const REMOUNT_DURATION = 5 * 60 * 1000 // 5 minutes (handles React Strict Mode remounts)
-
-    // Only auto-authenticate if logged in within the last 5 minutes (to handle component remounts)
-    // This prevents showing the password form on every page refresh while still requiring login on new visits
-    if (authStatus === 'true' && authTimestamp) {
-      const timeElapsed = Date.now() - parseInt(authTimestamp)
-      if (timeElapsed < REMOUNT_DURATION) {
-        console.log('Auto-authenticating user')
-        setIsAuthenticated(true)
+  const fetchBookings = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/bookings', { cache: 'no-store' })
+      if (response.status === 401) return goToLogin()
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        setLoadError(result.error || 'Failed to load bookings')
       } else {
-        console.log('Authentication expired, clearing')
-        // Clear expired authentication
-        localStorage.removeItem('adminAuthenticated')
-        localStorage.removeItem('adminAuthTimestamp')
+        setAllBookings(result.bookings || [])
+        setLoadError(null)
       }
-    } else {
-      console.log('No stored authentication found')
+    } catch {
+      setLoadError('Could not reach the server')
     }
+    setLoading(false)
   }, [])
 
   useEffect(() => {
-    console.log('useEffect: isAuthenticated changed to', isAuthenticated)
-    if (isAuthenticated) {
-      console.log('Calling fetchBookings')
-      fetchBookings()
-    } else {
-      console.log('Not authenticated, not fetching bookings')
-    }
-  }, [isAuthenticated])
+    fetchBookings()
+  }, [fetchBookings])
 
   // Handle filter changes client-side
   useEffect(() => {
@@ -80,55 +50,14 @@ export default function AdminBookings() {
     }
   }, [filter, allBookings])
 
-  const fetchBookings = useCallback(async () => {
-    console.log('fetchBookings called')
+  const logout = async () => {
     try {
-      // Always fetch all bookings for accurate counts
-      const { data, error } = await supabase
-        .from('strategy_calls')
-        .select('*')
-        .order('created_at', { ascending: false })
-
-      console.log('fetchBookings result:', { dataCount: data?.length, error })
-      console.log('Booking data received:', JSON.stringify(data, null, 2))
-      console.log('Booking statuses:', data?.map(b => `${b.id}: ${b.status}`))
-
-      if (error) {
-        console.error('Error fetching bookings:', error)
-        console.error('Error details:', JSON.stringify(error, null, 2))
-        if (error.message === 'Supabase not configured') {
-          setSupabaseError('Supabase not configured. Please set up environment variables from ENV_SETUP_INSTRUCTIONS.txt')
-        } else {
-          setSupabaseError(`Failed to load bookings: ${error.message}`)
-        }
-      } else {
-        console.log('Setting allBookings with', data?.length, 'items')
-        setAllBookings(data || [])
-        setSupabaseError(null) // Clear any previous errors
-
-        // Apply client-side filtering for display
-        if (filter === 'all') {
-          console.log('Setting bookings to all data:', data?.length, 'items')
-          setBookings(data || [])
-        } else {
-          const filtered = (data || []).filter(booking => booking.status === filter)
-          console.log('Setting bookings to filtered data:', filtered.length, 'items for filter:', filter)
-          setBookings(filtered)
-        }
-
-        // Force re-render to ensure UI updates
-        setRenderKey(prev => prev + 1)
-      }
-    } catch (error) {
-      console.error('Error connecting to database:', error)
-      if (error.message === 'Supabase not configured') {
-        setSupabaseError('Supabase not configured. Please set up environment variables from ENV_SETUP_INSTRUCTIONS.txt')
-      } else {
-        setSupabaseError('Database connection failed')
-      }
+      await fetch('/api/admin/logout', { method: 'POST' })
+    } catch {
+      // The cookie expires on its own; go to the login page either way.
     }
-    setLoading(false)
-  }, [filter])
+    window.location.replace('/admin/login')
+  }
 
   const startEditingBooking = (booking) => {
     setEditingBookingId(booking.id)
@@ -157,39 +86,20 @@ export default function AdminBookings() {
 
     setUpdatingBookingId(bookingId)
     try {
-      console.log('=== SCHEDULE UPDATE DEBUG ===')
-      console.log('Updating booking schedule via API:', bookingId, editFormData)
-      setUpdatingBookingId(bookingId) // Set loading state
-
-      // NEW: Use API route for schedule updates (like status updates)
-      console.log('🔄 Calling schedule update API...')
       const response = await fetch('/api/update-booking-schedule', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bookingId: bookingId,
           newDate: editFormData.date,
           newTime: editFormData.time
         })
       })
+      if (response.status === 401) return goToLogin()
 
       const result = await response.json()
-      console.log('📋 Schedule update API result:', result)
 
       if (response.ok && result.success) {
-        console.log('✅ Schedule update completed:', result.message)
-        if (result.supabaseUpdated) {
-          console.log('✅ Database updated successfully')
-        }
-        if (result.ghlSynced) {
-          console.log('✅ GHL opportunity schedule synced successfully')
-        } else {
-          console.log('⚠️ GHL sync was skipped or failed:', result.message)
-        }
-
-        // Success message
         if (result.ghlSynced) {
           toast.success('Booking schedule updated successfully! GHL has been updated automatically.')
         } else {
@@ -198,19 +108,12 @@ export default function AdminBookings() {
 
         setEditingBookingId(null)
         await fetchBookings() // Refresh the list
+      } else if (response.status === 409) {
+        toast.error('Time slot conflict: The requested time is already booked by another client. Please choose a different time.')
       } else {
-        console.error('❌ Schedule update API failed:', result.error)
-
-        // Handle specific error types
-        if (response.status === 409) {
-          // Conflict - time slot already booked
-          toast.error('Time slot conflict: The requested time is already booked by another client. Please choose a different time.')
-        } else {
-          toast.error('Failed to update booking schedule: ' + (result.error || 'Unknown error'))
-        }
+        toast.error('Failed to update booking schedule: ' + (result.error || 'Unknown error'))
       }
-    } catch (error) {
-      console.error('Error updating booking schedule:', error)
+    } catch {
       toast.error('Failed to update booking schedule')
     } finally {
       setUpdatingBookingId(null)
@@ -218,109 +121,32 @@ export default function AdminBookings() {
   }
 
   const updateBookingStatus = async (bookingId, newStatus) => {
-    console.log('=== UPDATE DEBUG ===')
-    console.log('Updating booking', bookingId, 'to status:', newStatus)
-    setUpdatingBookingId(bookingId) // Set loading state
+    setUpdatingBookingId(bookingId)
     try {
-      console.log('Calling supabase update...')
-      console.log('Supabase admin client type:', supabaseAdmin?.from ? 'real' : 'mock')
-      console.log('Update payload:', { status: newStatus, bookingId })
-      console.log('Using supabaseAdmin for update')
-      const result = await supabaseAdmin
-        .from('strategy_calls')
-        .update({
-          status: newStatus
-          // Temporarily removed confirmed_at and completed_at to test if they exist
-        })
-        .eq('id', bookingId)
+      const response = await fetch('/api/update-booking-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookingId, newStatus })
+      })
+      if (response.status === 401) return goToLogin()
 
-      console.log('Supabase update result:', result)
-      console.log('Update status:', result.status)
-      console.log('Update error:', result.error)
-      console.log('Update count:', result.count)
-      console.log('Update data:', result.data)
-      const { data, error } = result
+      const result = await response.json()
 
-      if (error) {
-        console.error('Error updating status:', error)
-        if (error.message === 'Supabase not configured') {
-          toast.error('Supabase not configured. Please set up environment variables first.')
+      if (response.ok && result.success) {
+        if (result.ghlSynced) {
+          toast.success(`Booking status updated to "${newStatus}" and synced to GHL successfully!`)
         } else {
-          toast.error('Failed to update status: ' + error.message)
+          toast.success(`Booking status updated to "${newStatus}" successfully! (GHL sync skipped)`)
         }
-      } else {
-        console.log('Status updated successfully in Supabase')
-
-        // NEW: Sync status to GHL via server-side API route
-        try {
-          console.log('🔄 Syncing status to GHL via API route...')
-          const response = await fetch('/api/update-booking-status', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              bookingId: bookingId,
-              newStatus: newStatus
-            })
-          })
-
-          const result = await response.json()
-
-          if (response.ok && result.success) {
-            console.log('✅ Status sync completed:', result.message)
-            // Show comprehensive success message with GHL sync status
-            if (result.ghlSynced) {
-              toast.success(`Booking status updated to "${newStatus}" and synced to GHL successfully!`)
-            } else {
-              toast.success(`Booking status updated to "${newStatus}" successfully! (GHL sync skipped)`)
-            }
-          } else {
-            console.error('⚠️ GHL sync API call failed:', result.error)
-            toast.success(`Booking status updated to "${newStatus}" successfully! (GHL sync failed)`)
-          }
-        } catch (apiError) {
-          console.error('⚠️ Failed to call GHL sync API:', apiError)
-          // Don't fail the entire operation if GHL sync fails
-          toast.success(`Booking status updated to "${newStatus}" successfully! (GHL sync failed)`)
-        }
-
-        // Refresh the full dataset
         await fetchBookings()
-      }
-    } catch (error) {
-      console.error('Error connecting to database:', error)
-      if (error.message === 'Supabase not configured') {
-        toast.error('Supabase not configured. Please set up environment variables first.')
       } else {
-        toast.error('Database connection failed')
+        toast.error('Failed to update status: ' + (result.error || 'Unknown error'))
       }
+    } catch {
+      toast.error('Failed to update status')
     } finally {
-      setUpdatingBookingId(null) // Clear loading state
+      setUpdatingBookingId(null)
     }
-  }
-
-  const handleLogin = (e) => {
-    e.preventDefault()
-    console.log('handleLogin called with password:', password)
-    console.log('ADMIN_PASSWORD:', ADMIN_PASSWORD)
-
-    setLoginLoading(true) // Set loading state
-
-    // Small delay for better UX feedback
-    setTimeout(() => {
-      if (password === ADMIN_PASSWORD) {
-        console.log('Password correct, authenticating user')
-        setIsAuthenticated(true)
-        setLoginError('') // Clear any previous errors
-        localStorage.setItem('adminAuthenticated', 'true')
-        localStorage.setItem('adminAuthTimestamp', Date.now().toString())
-      } else {
-        console.log('Password incorrect')
-        setLoginError('🚫 Incorrect password. Please try again.')
-      }
-      setLoginLoading(false) // Clear loading state
-    }, 500)
   }
 
   const getStatusColor = (status) => {
@@ -357,147 +183,32 @@ export default function AdminBookings() {
     }
   }
 
-  // Show configuration error if Supabase is not set up (both authenticated and non-authenticated)
-  console.log('Render check: supabaseError =', !!supabaseError)
-  if (supabaseError) {
-    console.log('Rendering: supabase error screen')
+  if (loadError) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="bg-red-900 border border-red-700 p-8 rounded-lg max-w-md w-full text-center">
-          <h2 className="text-xl font-bold text-red-200 mb-4">Configuration Error</h2>
-          <p className="text-red-300 mb-4">{supabaseError}</p>
-          <div className="text-sm text-red-400">
-            <p className="mb-2">Please follow these steps:</p>
-            <ol className="text-left list-decimal list-inside space-y-1">
-              <li>Create a Supabase project at supabase.com</li>
-              <li>Check ENV_SETUP_INSTRUCTIONS.txt for setup instructions</li>
-              <li>Create a .env.local file with your Supabase credentials</li>
-              <li>Restart the development server</li>
-            </ol>
-            {isAuthenticated && (
-              <div className="mt-4 pt-4 border-t border-red-700">
-                <button
-                  onClick={() => {
-                    setIsAuthenticated(false)
-                    localStorage.removeItem('adminAuthenticated')
-                    localStorage.removeItem('adminAuthTimestamp')
-                    setSupabaseError(null)
-                  }}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                >
-                  Logout & Return to Login
-                </button>
-              </div>
-            )}
+          <h2 className="text-xl font-bold text-red-200 mb-4">Could not load bookings</h2>
+          <p className="text-red-300 mb-4">{loadError}</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => { setLoading(true); setLoadError(null); fetchBookings() }}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+            >
+              Try again
+            </button>
+            <button
+              onClick={logout}
+              className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+            >
+              Log out
+            </button>
           </div>
         </div>
       </div>
     )
   }
 
-  console.log('Render check: isAuthenticated =', isAuthenticated)
-  if (!isAuthenticated) {
-    console.log('Rendering: password form')
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black flex items-center justify-center p-4">
-        {/* Background Effects */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#7BB9E8]/10 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#6ba8d8]/10 rounded-full blur-3xl"></div>
-        </div>
-
-        {/* Login Form */}
-        <div className="relative z-10 w-full max-w-md">
-          {/* Logo/Brand Section */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-[#7BB9E8] to-[#6ba8d8] rounded-2xl mb-4 shadow-lg">
-              <svg className="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2L2 7v10c0 5.55 3.84 9.74 9 11 5.16-1.26 9-5.45 9-11V7l-10-5z"/>
-              </svg>
-            </div>
-            <h1 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-              Yo Marketing
-            </h1>
-            <p className="text-white/60 text-sm">Admin Portal</p>
-          </div>
-
-          {/* Form Card */}
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl">
-            <div className="text-center mb-6">
-              <h2 className="text-xl font-semibold text-white mb-2" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                Admin Access
-              </h2>
-              <p className="text-white/60 text-sm">
-                Enter your admin password to manage bookings
-              </p>
-            </div>
-
-            {/* Error Message */}
-            {loginError && (
-              <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-lg backdrop-blur-sm">
-                <div className="flex items-center gap-3">
-                  <div className="flex-shrink-0">
-                    <svg className="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-red-300 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                      {loginError}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleLogin} className="space-y-6">
-              <div>
-                <label className="block text-white/90 mb-2 text-sm font-medium" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                  Admin Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="Enter admin password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    if (loginError) setLoginError('') // Clear error when user starts typing
-                  }}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#7BB9E8]/50 focus:border-[#7BB9E8]/50 transition-all duration-200"
-                  required
-                  style={{ fontFamily: 'DM Sans, sans-serif' }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loginLoading}
-                className={`w-full text-white py-3 px-4 rounded-lg font-medium transition-all duration-200 ${
-                  loginLoading
-                    ? 'bg-gray-600 cursor-not-allowed opacity-70'
-                    : 'bg-gradient-to-r from-[#7BB9E8] to-[#6ba8d8] hover:from-[#6ba8d8] hover:to-[#5fa6d6] shadow-lg hover:shadow-xl hover:shadow-[#7BB9E8]/25'
-                }`}
-                style={{ fontFamily: 'DM Sans, sans-serif' }}
-              >
-                {loginLoading ? 'Authenticating...' : 'Access Admin Panel'}
-              </button>
-            </form>
-
-            {/* Footer */}
-            <div className="mt-6 pt-6 border-t border-white/10 text-center">
-              <p className="text-white/40 text-xs">
-                Secure admin access • Yo Marketing
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  console.log('Render check: loading =', loading)
   if (loading) {
-    console.log('Rendering: loading screen')
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading bookings...</div>
@@ -505,7 +216,6 @@ export default function AdminBookings() {
     )
   }
 
-  console.log('Rendering: main interface')
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="max-w-7xl mx-auto p-8">
@@ -515,11 +225,7 @@ export default function AdminBookings() {
             <p className="text-gray-400 mt-2">Manage strategy call bookings and availability</p>
           </div>
           <button
-            onClick={() => {
-              setIsAuthenticated(false)
-              localStorage.removeItem('adminAuthenticated')
-              localStorage.removeItem('adminAuthTimestamp')
-            }}
+            onClick={logout}
             className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
           >
             Logout
@@ -681,13 +387,9 @@ export default function AdminBookings() {
                         value={booking.status || 'pending'}
                         disabled={updatingBookingId === booking.id}
                         onChange={(e) => {
-                          console.log('Select changed from', booking.status, 'to:', e.target.value, 'for booking:', booking.id)
-                          console.log('Current booking data:', { id: booking.id, status: booking.status })
                           const newStatus = e.target.value
                           if (newStatus && newStatus !== booking.status) {
                             updateBookingStatus(booking.id, newStatus)
-                          } else {
-                            console.log('Status unchanged or invalid:', { newStatus, currentStatus: booking.status })
                           }
                         }}
                         className={`px-3 py-2 rounded border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
