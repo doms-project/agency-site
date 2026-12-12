@@ -69,7 +69,7 @@ export default function SharedNavbar() {
     setIsOpen(false)
   }, [pathname])
 
-  // Drawer open: lock scroll, focus first link, close on Escape.
+  // Drawer open: lock scroll, focus first link, keep Tab inside it, close on Escape.
   useEffect(() => {
     if (!isOpen) return
     const previousOverflow = document.body.style.overflow
@@ -80,6 +80,22 @@ export default function SharedNavbar() {
       if (e.key === 'Escape') {
         setIsOpen(false)
         menuButtonRef.current?.focus()
+        return
+      }
+      // Focus trap (the drawer is a modal dialog): Tab from the last item goes to the first,
+      // Shift+Tab from the first goes to the last, and focus outside is pulled back in.
+      if (e.key !== 'Tab' || !drawerRef.current) return
+      const items = [...drawerRef.current.querySelectorAll('a[href], button:not([disabled])')]
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const inside = drawerRef.current.contains(document.activeElement)
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault()
+        first.focus()
       }
     }
     document.addEventListener('keydown', onKeyDown)
