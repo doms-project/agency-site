@@ -4,10 +4,13 @@ import SharedFooter from '@/components/SharedFooter'
 import { notFoundPage } from '@/lib/siteCopy'
 import styles from './not-found.module.css'
 
-// V11 404 page. Next.js serves it with a 404 status and adds its own noindex robots tag.
+// V11 404 page, served with a 404 status. robots replaces the layout's "index, follow", and
+// canonical: null drops the layout's per-route canonical (which would point at /_not-found).
 export const metadata = {
   title: notFoundPage.meta.title,
   description: notFoundPage.meta.description,
+  robots: { index: false },
+  alternates: { canonical: null },
 }
 
 export default function NotFound() {
