@@ -1,0 +1,102 @@
+/* V11 404 page: same palette and buttons as the pricing page. */
+
+.page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: #06080b;
+  color: #f5f7fa;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  /* The legacy sheet zeroes every main/section top padding and margin with !important. */
+  padding: 72px 5% !important;
+  margin-top: 0 !important;
+  background: radial-gradient(ellipse at 20% 20%, #102b415e, transparent 55%),
+    radial-gradient(ellipse at 85% 26%, #42321a38, transparent 55%), #06080b;
+}
+
+.inner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 18px;
+  color: #7cbde3;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 0 0 18px;
+  font-size: clamp(32px, 4.4vw, 56px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+
+.lead {
+  margin: 0 0 30px;
+  color: #b7c0ca;
+  font-size: clamp(16px, 1.6vw, 20px);
+  line-height: 1.55;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.button {
+  display: inline-flex;
+  min-width: 150px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 22px;
+  border: 1px solid #7cbde38a;
+  border-radius: 12px;
+  color: #f5f7fa;
+  font-weight: 700;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.button:hover {
+  border-color: #7cbde3;
+  background: #7cbde31f;
+}
+
+.solid {
+  border-color: #7cbde3;
+  background: #7cbde3;
+  color: #07131d;
+}
+
+.solid:hover {
+  background: #a3d3ef;
+}
+
+.button:focus-visible {
+  outline: 2px solid #e7c36d;
+  outline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}

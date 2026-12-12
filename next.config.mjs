@@ -45,6 +45,26 @@ const nextConfig = {
   },
   // Output configuration - removed 'standalone' for Vercel (not needed)
   // output: 'standalone', // Only needed for Docker/self-hosting
+  // Old one-word links to homepage sections keep working; any other unknown URL gets the 404 page
+  // (app/not-found.jsx). Temporary (307) so they can change later without browsers caching them.
+  async redirects() {
+    const sections = {
+      home: '/#hero',
+      hero: '/#hero',
+      about: '/#about',
+      team: '/#about',
+      testimonials: '/#testimonials',
+      // These sections no longer exist on the homepage.
+      services: '/',
+      contact: '/',
+      approach: '/',
+    }
+    return Object.entries(sections).map(([slug, destination]) => ({
+      source: `/${slug}`,
+      destination,
+      permanent: false,
+    }))
+  },
   async rewrites() {
     return legacyCssFiles.map((file) => ({
       source: `/_next/static/css/${file}`,
