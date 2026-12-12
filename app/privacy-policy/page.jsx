@@ -2,7 +2,7 @@ import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 
 export const metadata = {
-  title: 'Privacy Policy | Yo Marketing Company',
+  title: 'Privacy Policy | Yo Marketing',
   description: 'Privacy Policy for Yo Marketing Company - Learn how we collect, use, and protect your personal information.',
 }
 

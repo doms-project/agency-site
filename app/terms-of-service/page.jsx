@@ -2,7 +2,7 @@ import SharedNavbar from '@/components/SharedNavbar'
 import SharedFooter from '@/components/SharedFooter'
 
 export const metadata = {
-  title: 'Terms of Service | Yo Marketing Company',
+  title: 'Terms of Service | Yo Marketing',
   description: 'Terms of Service for Yo Marketing Company - Read our terms and conditions for using our website and services.',
 }
 
