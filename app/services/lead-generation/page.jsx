@@ -44,6 +44,8 @@ export default function LeadGenerationPage() {
           <div className="text-center mb-8 sm:mb-12">
             <h1 className="text-4xl xs:text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold mb-4 sm:mb-6 mt-8 sm:mt-12 md:mt-16 lg:mt-24 leading-tight px-2" style={{ fontFamily: 'DM Sans, sans-serif' }}>
               Lead Generation
+              {/* Space so screen readers don't run the rotating word into the heading. */}
+              {' '}
               <br />
               <span className="bg-gradient-to-r from-orange-500 to-orange-600 bg-clip-text text-transparent">
                 {leadGenTexts[currentText]}
